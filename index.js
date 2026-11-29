@@ -1,3 +1,4 @@
+import { recentLogs, logsKeyMatches } from "./src/logbuffer.js"; // must be first: captures all console output
 import express from "express";
 import { config, missingConfig } from "./src/config.js";
 import * as db from "./src/db.js";
@@ -60,6 +61,12 @@ app.get("/api/buybacks", async (_req, res) => {
 });
 
 app.get("/healthz", (_req, res) => res.send("ok"));
+
+// Recent console output (redacted). Needs header `x-logs-key` = output of `npm run logs-key`.
+app.get("/api/logs", (req, res) => {
+  if (!logsKeyMatches(req.get("x-logs-key"))) return res.status(404).send("not found");
+  res.set("Cache-Control", "no-store").type("text/plain").send(recentLogs());
+});
 
 async function main() {
   if (!config.databaseUrl) throw new Error("DATABASE_URL not set — add a Postgres database in Replit");
