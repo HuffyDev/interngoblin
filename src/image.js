@@ -17,8 +17,9 @@ export async function imageFromUrl(url) {
 }
 
 const STYLE =
-  "Memecoin token logo. Single bold centered subject, simple clean background, thick outlines, " +
-  "high contrast, playful cartoon style, reads clearly when small as a circular icon. No text, no letters, no watermark.";
+  "Square 1:1 memecoin token artwork that fills the ENTIRE canvas edge to edge (full-bleed). " +
+  "Single bold subject, colorful background reaching all four edges, thick outlines, high contrast, playful cartoon style. " +
+  "NOT a circle, NOT a badge, NOT a sticker, NOT a profile-picture frame: no circular border, no ring, no frame, no vignette. No text, no letters, no watermark.";
 
 // ---- OpenAI image model selection ----
 // Model names change over time, so unless OPENAI_IMAGE_MODEL is set we ask the API which image
@@ -113,7 +114,6 @@ export async function fallbackCard(ticker, name) {
   const size = Math.min(120, Math.floor(360 / ((ticker.length + 1) * 0.72)));
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">
   <rect width="512" height="512" fill="#ffffff"/>
-  <circle cx="256" cy="256" r="236" fill="none" stroke="#111" stroke-width="10"/>
   <text x="256" y="270" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="800" font-size="${size}" fill="#111">${esc(`$${ticker}`)}</text>
   <text x="256" y="330" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="28" fill="#666">${esc(name)}</text>
   </svg>`;
