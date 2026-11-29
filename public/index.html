@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>interngoblin</title>
+  <meta name="description" content="Tag @interngoblin on X, ask for a coin, get a CA back." />
+  <link rel="icon" href="/goblin.png" />
+  <meta property="og:title" content="interngoblin" />
+  <meta property="og:description" content="tag me. i launch your coin." />
+  <meta property="og:image" content="/goblin.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --ink: #0b0b0b;
+      --muted: #8a8a8a;
+      --line: #ececec;
+      --soft: #f7f7f7;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background: var(--bg); color: var(--ink); }
+    body { font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    .wrap { max-width: 880px; margin: 0 auto; padding: 0 20px; }
+
+    nav { display: flex; align-items: center; justify-content: space-between; height: 72px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand img { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--ink); }
+    .x-link { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); transition: border-color .15s; }
+    .x-link:hover { border-color: var(--ink); }
+    .x-link svg { width: 15px; height: 15px; }
+
+    .hero { text-align: center; padding: 64px 0 56px; }
+    .avatar { width: 148px; height: 148px; border-radius: 50%; border: 3px solid var(--ink); background: #fff; animation: bob 4s ease-in-out infinite; }
+    @keyframes bob { 50% { transform: translateY(-6px) rotate(-2deg); } }
+    h1 { font-size: clamp(38px, 7vw, 64px); font-weight: 800; letter-spacing: -0.045em; line-height: 1; margin-top: 28px; }
+    .sub { color: var(--muted); font-size: 17px; margin-top: 14px; }
+
+    .ca { display: inline-flex; align-items: center; gap: 12px; margin-top: 36px; padding: 8px 8px 8px 16px; border: 1px solid var(--line); border-radius: 999px; max-width: 100%; }
+    .ca .label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+    .ca code { font-family: var(--mono); font-size: 13px; color: #444; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .copy { font: inherit; font-size: 13px; font-weight: 600; background: var(--ink); color: #fff; border: 0; border-radius: 999px; padding: 8px 14px; cursor: pointer; flex-shrink: 0; }
+    .copy:active { transform: scale(.97); }
+
+    .ctas { display: flex; gap: 10px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
+    .btn { font-size: 14px; font-weight: 600; padding: 12px 20px; border-radius: 999px; border: 1px solid var(--ink); }
+    .btn.solid { background: var(--ink); color: #fff; }
+    .btn.ghost:hover { background: var(--soft); }
+
+    section { padding: 56px 0; border-top: 1px solid var(--line); }
+    h2 { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 28px; }
+
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+    .step .n { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+    .step h3 { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; margin: 8px 0 6px; }
+    .step p { color: #555; font-size: 15px; line-height: 1.5; }
+
+    .demo { margin-top: 40px; display: grid; gap: 10px; max-width: 520px; }
+    .tweet { border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; font-size: 15px; line-height: 1.45; }
+    .tweet .who { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+    .tweet .at { color: #1d9bf0; }
+    .tweet.bot { margin-left: 36px; background: var(--soft); border-color: transparent; }
+    .tweet code { font-family: var(--mono); font-size: 13px; }
+
+    .launches { display: grid; gap: 8px; }
+    .launch { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; transition: border-color .15s; }
+    .launch:hover { border-color: var(--ink); }
+    .launch img, .launch .ph { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: var(--soft); }
+    .launch .t { font-weight: 700; }
+    .launch .m { font-size: 13px; color: var(--muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .launch .when { font-size: 13px; color: var(--muted); }
+    .empty { color: var(--muted); font-size: 15px; padding: 28px; text-align: center; border: 1px dashed var(--line); border-radius: 14px; }
+
+    footer { padding: 40px 0 56px; color: var(--muted); font-size: 13px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; border-top: 1px solid var(--line); }
+
+    @media (max-width: 640px) {
+      .hero { padding: 40px 0; }
+      .steps { grid-template-columns: 1fr; gap: 22px; }
+      .tweet.bot { margin-left: 16px; }
+      .ca { gap: 8px; }
+      .ca .label { display: none; }
+      .launch .when { display: none; }
+      .launch { grid-template-columns: 44px 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="/"><img src="/goblin.png" alt="" />interngoblin</a>
+      <a class="x-link js-x" href="https://x.com/interngoblin" target="_blank" rel="noopener" aria-label="interngoblin on X">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+      </a>
+    </nav>
+
+    <header class="hero">
+      <img class="avatar" src="/goblin.png" alt="interngoblin" />
+      <h1>tag me.<br />i launch your coin.</h1>
+      <p class="sub">the hardest working intern on solana.</p>
+
+      <div class="ca" id="ca" hidden>
+        <span class="label">CA</span>
+        <code id="ca-text"></code>
+        <button class="copy" id="copy">copy</button>
+      </div>
+      <div class="ctas">
+        <a class="btn solid" id="buy" href="#" target="_blank" rel="noopener" hidden>buy on pump.fun</a>
+        <a class="btn ghost js-x" href="https://x.com/interngoblin" target="_blank" rel="noopener">follow on X</a>
+      </div>
+    </header>
+
+    <section>
+      <h2>how it works</h2>
+      <div class="steps">
+        <div class="step"><div class="n">01</div><h3>tag</h3><p>post on X and tag <b class="js-handle">@interngoblin</b>.</p></div>
+        <div class="step"><div class="n">02</div><h3>ask</h3><p>tell it what coin you want. name, ticker, vibe, attach an image if you have one.</p></div>
+        <div class="step"><div class="n">03</div><h3>get a CA</h3><p>the goblin launches it on pump.fun and replies with the contract address.</p></div>
+      </div>
+      <div class="demo" aria-hidden="true">
+        <div class="tweet"><div class="who">you</div><span class="at js-handle">@interngoblin</span> launch me a coin of a dog on a trampoline</div>
+        <div class="tweet bot"><div class="who js-handle">@interngoblin</div>launched Trampoline Dog ($BOING) 🟢<br /><br />CA: <code>7xKq…pump</code></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>recent launches <span id="count"></span></h2>
+      <div class="launches" id="launches"><div class="empty">loading…</div></div>
+    </section>
+
+    <footer>
+      <span>interngoblin</span>
+      <span>memecoins are toys, not investments. dyor.</span>
+    </footer>
+  </div>
+
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const short = (a) => a.slice(0, 4) + "…" + a.slice(-4);
+    const ago = (iso) => {
+      const s = (Date.now() - Date.parse(iso)) / 1000;
+      if (s < 60) return "just now";
+      if (s < 3600) return Math.floor(s / 60) + "m ago";
+      if (s < 86400) return Math.floor(s / 3600) + "h ago";
+      return Math.floor(s / 86400) + "d ago";
+    };
+
+    async function info() {
+      const r = await fetch("/api/info").then((r) => r.json());
+      const handle = "@" + r.handle;
+      document.querySelectorAll(".js-handle").forEach((el) => (el.textContent = handle));
+      document.querySelectorAll(".js-x").forEach((el) => (el.href = "https://x.com/" + r.handle));
+      if (r.mainTokenCa) {
+        $("#ca").hidden = false;
+        $("#ca-text").textContent = r.mainTokenCa;
+        $("#buy").hidden = false;
+        $("#buy").href = "https://pump.fun/coin/" + r.mainTokenCa;
+        $("#copy").onclick = async () => {
+          try { await navigator.clipboard.writeText(r.mainTokenCa); } catch {}
+          $("#copy").textContent = "copied";
+          setTimeout(() => ($("#copy").textContent = "copy"), 1400);
+        };
+      }
+      if (r.totalLaunches) $("#count").textContent = "· " + r.totalLaunches;
+    }
+
+    async function launches() {
+      const list = await fetch("/api/launches").then((r) => r.json());
+      const el = $("#launches");
+      if (!list.length) { el.innerHTML = '<div class="empty">no launches yet. be the first.</div>'; return; }
+      el.innerHTML = list.map((l) => `
+        <a class="launch" href="https://pump.fun/coin/${esc(l.ca)}" target="_blank" rel="noopener">
+          ${l.imageUrl ? `<img src="${esc(l.imageUrl)}" alt="" loading="lazy" />` : '<div class="ph"></div>'}
+          <div style="min-width:0">
+            <div class="t">$${esc(l.ticker)} <span style="font-weight:500;color:#555">${esc(l.name)}</span></div>
+            <div class="m">by @${esc(l.requester)} · <span style="font-family:var(--mono)">${esc(short(l.ca))}</span></div>
+          </div>
+          <div class="when">${ago(l.createdAt)}</div>
+        </a>`).join("");
+    }
+
+    info().catch(() => {});
+    launches().catch(() => ($("#launches").innerHTML = '<div class="empty">couldn’t load launches.</div>'));
+    setInterval(() => launches().catch(() => {}), 30000);
+  </script>
+</body>
+</html>
