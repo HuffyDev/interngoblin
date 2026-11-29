@@ -144,14 +144,18 @@ export async function startIntake(handler) {
   const enqueue = makeQueue(handler);
   let streaming = false;
 
-  if (config.useStream && config.xBearerToken) {
+  // Keep trying to open the realtime stream (X can be "provisioning" a new plan for a while).
+  // Until it connects, polling alone handles mentions.
+  const tryStream = async () => {
     try {
       await startStream(enqueue);
       streaming = true;
     } catch (e) {
-      console.warn("realtime stream unavailable (needs an X plan with filtered stream access), using polling only:", e?.data ?? e.message);
+      console.warn("realtime stream unavailable, polling only for now (retrying in 5 min):", e?.data?.detail ?? e?.data ?? e.message);
+      setTimeout(tryStream, 5 * 60_000);
     }
-  }
+  };
+  if (config.useStream && config.xBearerToken) await tryStream();
 
   const loop = async () => {
     // With the stream live, polling is only a safety net, so it runs less often (saves API reads).
