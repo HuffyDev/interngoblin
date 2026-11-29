@@ -33,7 +33,7 @@ export const config = {
   openaiImageModel: process.env.OPENAI_IMAGE_MODEL || "gpt-image-1",
 
   // ---- Solana ----
-  rpcUrl: process.env.SOLANA_RPC_URL || "https://api.mainnet-beta.solana.com",
+  rpcUrl: process.env.SOLANA_RPC_URL || process.env.HELIUS_RPC_URL || "https://api.mainnet-beta.solana.com",
   treasuryPrivateKey: process.env.TREASURY_PRIVATE_KEY, // base58 secret key (Phantom export format)
   walletEncryptionKey: process.env.WALLET_ENCRYPTION_KEY, // 64 hex chars, encrypts per-coin creator keys
   priorityFeeSol: num(process.env.PRIORITY_FEE_SOL, 0.0005),
@@ -69,7 +69,7 @@ export function missingConfig() {
     ANTHROPIC_API_KEY: config.anthropicApiKey,
   };
   if (!config.dryRun) {
-    need.SOLANA_RPC_URL = process.env.SOLANA_RPC_URL;
+    need.SOLANA_RPC_URL = process.env.SOLANA_RPC_URL || process.env.HELIUS_RPC_URL;
     need.TREASURY_PRIVATE_KEY = config.treasuryPrivateKey;
     need.WALLET_ENCRYPTION_KEY = config.walletEncryptionKey;
   }
