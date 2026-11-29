@@ -22,6 +22,12 @@ export const config = {
     accessToken: process.env.X_ACCESS_TOKEN,
     accessSecret: process.env.X_ACCESS_SECRET,
   },
+  // Alternative to the access token pair: OAuth 2.0 user token (refresh token is rotated + stored in the DB)
+  xOAuth2: {
+    clientId: process.env.X_CLIENT_ID,
+    clientSecret: process.env.X_CLIENT_SECRET,
+    refreshToken: process.env.X_OAUTH2_REFRESH_TOKEN,
+  },
   xBearerToken: process.env.X_BEARER_TOKEN, // app-only token, needed for the realtime filtered stream
   useStream: bool(process.env.USE_STREAM, true),
   pollIntervalSec: num(process.env.POLL_INTERVAL_SECONDS, 15), // fallback / safety-net poll
@@ -62,12 +68,13 @@ export const config = {
 export function missingConfig() {
   const need = {
     DATABASE_URL: config.databaseUrl,
-    X_API_KEY: config.x.appKey,
-    X_API_SECRET: config.x.appSecret,
-    X_ACCESS_TOKEN: config.x.accessToken,
-    X_ACCESS_SECRET: config.x.accessSecret,
     ANTHROPIC_API_KEY: config.anthropicApiKey,
   };
+  const oauth1 = config.x.appKey && config.x.appSecret && config.x.accessToken && config.x.accessSecret;
+  const oauth2 = config.xOAuth2.clientId && config.xOAuth2.clientSecret && config.xOAuth2.refreshToken;
+  if (!oauth1 && !oauth2) {
+    need["X_ACCESS_TOKEN + X_ACCESS_SECRET (or X_CLIENT_ID + X_CLIENT_SECRET + X_OAUTH2_REFRESH_TOKEN)"] = null;
+  }
   if (!config.dryRun) {
     need.SOLANA_RPC_URL = process.env.SOLANA_RPC_URL || process.env.HELIUS_RPC_URL;
     need.TREASURY_PRIVATE_KEY = config.treasuryPrivateKey;

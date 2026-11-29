@@ -15,12 +15,39 @@ const FIELDS = {
   "media.fields": ["url", "type"],
 };
 
-export let userClient; // OAuth 1.0a as the bot (read mentions, post replies, upload media)
 export let me;
 
+// ---- auth: OAuth 1.0a (static tokens) or OAuth 2.0 (refresh token, auto-rotated and stored in Postgres) ----
+const useOAuth1 = () => Boolean(config.x.accessToken && config.x.accessSecret);
+let oauth1Client;
+let oauth2 = { client: null, expiresAt: 0, refreshing: null };
+
+async function refreshOAuth2() {
+  // X rotates refresh tokens on every use: the newest one lives in the DB, the env var only seeds the first run.
+  const stored = await db.kvGet("x_oauth2_refresh_token");
+  const refreshToken = stored || config.xOAuth2.refreshToken;
+  if (!refreshToken) throw new Error("no X OAuth 2.0 refresh token (set X_OAUTH2_REFRESH_TOKEN)");
+  const app = new TwitterApi({ clientId: config.xOAuth2.clientId, clientSecret: config.xOAuth2.clientSecret });
+  const res = await app.refreshOAuth2Token(refreshToken);
+  if (res.refreshToken) await db.kvSet("x_oauth2_refresh_token", res.refreshToken);
+  oauth2.client = res.client;
+  oauth2.expiresAt = Date.now() + (res.expiresIn ?? 7200) * 1000;
+  console.log(`X OAuth 2.0 token refreshed (valid ${Math.round((res.expiresIn ?? 7200) / 60)} min)`);
+}
+
+/** The bot's user-context client. Refreshes the OAuth 2.0 access token ~5 min before it expires. */
+export async function userClient() {
+  if (useOAuth1()) return (oauth1Client ??= new TwitterApi(config.x));
+  if (!oauth2.client || Date.now() > oauth2.expiresAt - 5 * 60_000) {
+    oauth2.refreshing ??= refreshOAuth2().finally(() => (oauth2.refreshing = null));
+    await oauth2.refreshing;
+  }
+  return oauth2.client;
+}
+
 export async function initX() {
-  userClient = new TwitterApi(config.x);
-  me = (await userClient.v2.me()).data;
+  console.log(`X auth: ${useOAuth1() ? "OAuth 1.0a" : "OAuth 2.0 (refresh token)"}`);
+  me = (await (await userClient()).v2.me()).data;
   return me;
 }
 
@@ -30,15 +57,16 @@ export async function reply(tweetId, text, imagePng) {
     console.log(`[dry-run] reply to ${tweetId}: ${text.replace(/\n/g, " | ")}${imagePng ? " [+image]" : ""}`);
     return;
   }
+  const client = await userClient();
   let mediaIds;
   if (imagePng) {
     try {
-      mediaIds = [await userClient.v2.uploadMedia(imagePng, { media_type: "image/png" })];
+      mediaIds = [await client.v2.uploadMedia(imagePng, { media_type: "image/png" })];
     } catch (e) {
       console.warn("media upload failed, replying without image:", e?.data ?? e.message);
     }
   }
-  await userClient.v2.tweet({ text, reply: { in_reply_to_tweet_id: tweetId }, ...(mediaIds ? { media: { media_ids: mediaIds } } : {}) });
+  await client.v2.tweet({ text, reply: { in_reply_to_tweet_id: tweetId }, ...(mediaIds ? { media: { media_ids: mediaIds } } : {}) });
 }
 
 // ---- intake ----
@@ -98,11 +126,11 @@ async function pollOnce(enqueue) {
   const sinceId = await db.kvGet("since_id");
   if (!sinceId) {
     // First run: don't replay old mentions.
-    const first = await userClient.v2.userMentionTimeline(me.id, { max_results: 5 });
+    const first = await (await userClient()).v2.userMentionTimeline(me.id, { max_results: 5 });
     await db.kvSet("since_id", first.meta?.newest_id ?? "0");
     return;
   }
-  const tl = await userClient.v2.userMentionTimeline(me.id, {
+  const tl = await (await userClient()).v2.userMentionTimeline(me.id, {
     ...FIELDS,
     max_results: 50,
     ...(sinceId !== "0" ? { since_id: sinceId } : {}),
