@@ -20,26 +20,89 @@ const STYLE =
   "Memecoin token logo. Single bold centered subject, simple clean background, thick outlines, " +
   "high contrast, playful cartoon style, reads clearly when small as a circular icon. No text, no letters, no watermark.";
 
-export async function generateImage(prompt) {
-  if (!config.openaiApiKey) throw new Error("OPENAI_API_KEY not set");
+// ---- OpenAI image model selection ----
+// Model names change over time, so unless OPENAI_IMAGE_MODEL is set we ask the API which image
+// models this key can use and try them newest-first, remembering the first one that works.
+let modelCandidates = null;
+let workingModel = null;
+
+const versionOf = (id) => {
+  const m = id.match(/(\d+(?:\.\d+)?)/);
+  return m ? Number(m[1]) : 0;
+};
+
+async function imageModels() {
+  if (config.openaiImageModel) return [config.openaiImageModel];
+  if (modelCandidates) return modelCandidates;
+  const res = await fetch("https://api.openai.com/v1/models", {
+    headers: { Authorization: `Bearer ${config.openaiApiKey}` },
+    signal: AbortSignal.timeout(20_000),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`OpenAI models ${res.status}: ${json?.error?.message ?? "unknown error"}`);
+  const ids = (json.data ?? []).map((m) => m.id);
+  const gpt = ids
+    .filter((id) => /^gpt-image/.test(id) && !/-\d{4}-\d{2}-\d{2}$/.test(id)) // skip dated snapshots
+    .sort((a, b) => versionOf(b.replace("gpt-image", "")) - versionOf(a.replace("gpt-image", "")) || a.length - b.length);
+  // Prefer full models over "-mini" at the same version, then fall back to DALL·E.
+  gpt.sort((a, b) => (a.includes("mini") ? 1 : 0) - (b.includes("mini") ? 1 : 0));
+  const dalle = ids.filter((id) => /^dall-e-\d/.test(id)).sort((a, b) => versionOf(b) - versionOf(a));
+  modelCandidates = [...gpt, ...dalle];
+  console.log(`OpenAI image models available: ${modelCandidates.join(", ") || "none"}`);
+  if (!modelCandidates.length) throw new Error("this OpenAI key has no image models");
+  return modelCandidates;
+}
+
+function requestBody(model, prompt) {
+  const body = { model, prompt: `${prompt}\n\n${STYLE}`, size: "1024x1024", n: 1 };
+  if (model.startsWith("dall-e")) {
+    body.response_format = "b64_json";
+    if (model === "dall-e-3") body.quality = "standard";
+  } else {
+    body.quality = "medium";
+  }
+  return body;
+}
+
+async function generateWith(model, prompt) {
   const res = await fetch("https://api.openai.com/v1/images/generations", {
     method: "POST",
     headers: { Authorization: `Bearer ${config.openaiApiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: config.openaiImageModel,
-      prompt: `${prompt}\n\n${STYLE}`,
-      size: "1024x1024",
-      quality: "medium",
-      n: 1,
-    }),
+    body: JSON.stringify(requestBody(model, prompt)),
     signal: AbortSignal.timeout(120_000),
   });
   const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(`OpenAI image ${res.status}: ${json?.error?.message ?? "unknown error"}`);
+  if (!res.ok) {
+    const err = new Error(`OpenAI image (${model}) ${res.status}: ${json?.error?.message ?? "unknown error"}`);
+    // Wrong/unavailable model or a parameter that model doesn't accept -> try the next model.
+    err.tryNext = res.status === 400 || res.status === 403 || res.status === 404;
+    throw err;
+  }
   const item = json.data?.[0];
   if (item?.b64_json) return normalise(Buffer.from(item.b64_json, "base64"));
   if (item?.url) return imageFromUrl(item.url);
   throw new Error("OpenAI returned no image");
+}
+
+export async function generateImage(prompt) {
+  if (!config.openaiApiKey) throw new Error("OPENAI_API_KEY not set");
+  const models = workingModel ? [workingModel] : await imageModels();
+  let lastErr;
+  for (const model of models) {
+    try {
+      const img = await generateWith(model, prompt);
+      if (workingModel !== model) console.log(`using OpenAI image model: ${model}`);
+      workingModel = model;
+      return img;
+    } catch (e) {
+      lastErr = e;
+      console.warn(e.message);
+      // A content-policy rejection will fail on every model, so stop there.
+      if (!e.tryNext || /safety|policy|moderation/i.test(e.message)) break;
+    }
+  }
+  workingModel = null; // re-check models next time
+  throw lastErr;
 }
 
 const esc = (s) =>

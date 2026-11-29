@@ -36,7 +36,7 @@ export const config = {
   anthropicApiKey: process.env.ANTHROPIC_API_KEY,
   claudeModel: process.env.CLAUDE_MODEL || "claude-opus-5-5",
   openaiApiKey: process.env.OPENAI_API_KEY,
-  openaiImageModel: process.env.OPENAI_IMAGE_MODEL || "gpt-image-1",
+  openaiImageModel: process.env.OPENAI_IMAGE_MODEL || "", // empty = auto-pick the best image model the key can use
 
   // ---- Solana ----
   rpcUrl: process.env.SOLANA_RPC_URL || process.env.HELIUS_RPC_URL || "https://api.mainnet-beta.solana.com",
