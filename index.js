@@ -1,36 +1,79 @@
 import express from "express";
-import { config, missingBotConfig } from "./src/config.js";
-import { store } from "./src/store.js";
+import { config, missingConfig } from "./src/config.js";
+import * as db from "./src/db.js";
 import { startBot } from "./src/bot.js";
+import { startFeeLoop } from "./src/fees.js";
 
+const webOnly = process.argv.includes("--web-only");
 const app = express();
 app.use(express.static("public", { extensions: ["html"] }));
 
-app.get("/api/info", (_req, res) => {
-  res.json({
-    handle: config.botHandle,
-    mainTokenCa: config.mainTokenCa,
-    totalLaunches: store.totalLaunches,
-  });
+const lamportsToSol = (l) => Number(l) / 1e9;
+
+app.get("/api/info", async (_req, res) => {
+  try {
+    const s = await db.stats();
+    res.json({
+      handle: config.botHandle,
+      mainTokenCa: config.mainTokenCa,
+      totalLaunches: s.launches,
+      feesClaimedSol: lamportsToSol(s.fees_lamports),
+      buybackSol: lamportsToSol(s.buyback_lamports),
+      buybackCount: s.buyback_count,
+      burn: config.burnBuybacks,
+    });
+  } catch (e) {
+    res.status(500).json({ error: "db unavailable" });
+  }
 });
 
-app.get("/api/launches", (_req, res) => {
-  res.json(
-    store.recentLaunches(30).map(({ ca, name, ticker, imageUrl, tweetUrl, requester, createdAt }) => ({
-      ca, name, ticker, imageUrl, tweetUrl, requester: requester?.username, createdAt,
-    })),
-  );
+app.get("/api/launches", async (_req, res) => {
+  try {
+    const rows = await db.recentLaunches(30);
+    res.json(
+      rows.map((r) => ({
+        ca: r.ca,
+        name: r.name,
+        ticker: r.ticker,
+        imageUrl: r.image_url,
+        tweetUrl: r.tweet_url,
+        requester: r.requester_username,
+        createdAt: r.created_at,
+        feesSol: lamportsToSol(r.fees_claimed_lamports),
+      })),
+    );
+  } catch {
+    res.status(500).json([]);
+  }
+});
+
+app.get("/api/buybacks", async (_req, res) => {
+  try {
+    const rows = await db.recentBuybacks(10);
+    res.json(rows.map((r) => ({ sol: lamportsToSol(r.lamports), buySig: r.buy_sig, burnSig: r.burn_sig, createdAt: r.created_at })));
+  } catch {
+    res.status(500).json([]);
+  }
 });
 
 app.get("/healthz", (_req, res) => res.send("ok"));
 
-app.listen(config.port, "0.0.0.0", () => console.log(`web on :${config.port}`));
+async function main() {
+  if (!config.databaseUrl) throw new Error("DATABASE_URL not set — add a Postgres database in Replit");
+  await db.migrate();
+  app.listen(config.port, "0.0.0.0", () => console.log(`web on :${config.port}`));
+  if (webOnly) return;
 
-if (!process.argv.includes("--web-only")) {
-  const missing = missingBotConfig();
+  const missing = missingConfig();
   if (missing.length) {
     console.warn(`bot NOT started — missing secrets: ${missing.join(", ")}`);
-  } else {
-    startBot().catch((err) => console.error("bot failed to start:", err));
+    return;
   }
+  await startBot();
+  if (!config.dryRun) startFeeLoop();
 }
+
+main().catch((err) => {
+  console.error("fatal:", err);
+  process.exit(1);
+});

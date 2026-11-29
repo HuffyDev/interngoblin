@@ -4,48 +4,74 @@ const num = (v, d) => (v === undefined || v === "" ? d : Number(v));
 const bool = (v, d) => (v === undefined || v === "" ? d : /^(1|true|yes)$/i.test(v));
 
 export const config = {
-  // Web
+  // ---- Web ----
   port: num(process.env.PORT, 3000),
   siteUrl: process.env.SITE_URL || "",
 
-  // Branding / main token
+  // ---- Branding / main token ----
   botHandle: (process.env.BOT_HANDLE || "interngoblin").replace(/^@/, ""),
   mainTokenCa: process.env.MAIN_TOKEN_CA || "",
 
-  // X (Twitter) — OAuth 1.0a user context for the bot account (Read + Write app)
+  // ---- Database (Replit Postgres sets DATABASE_URL automatically) ----
+  databaseUrl: process.env.DATABASE_URL,
+
+  // ---- X (Twitter) ----
   x: {
     appKey: process.env.X_API_KEY,
     appSecret: process.env.X_API_SECRET,
     accessToken: process.env.X_ACCESS_TOKEN,
     accessSecret: process.env.X_ACCESS_SECRET,
   },
+  xBearerToken: process.env.X_BEARER_TOKEN, // app-only token, needed for the realtime filtered stream
+  useStream: bool(process.env.USE_STREAM, true),
+  pollIntervalSec: num(process.env.POLL_INTERVAL_SECONDS, 15), // fallback / safety-net poll
 
-  // Claude (parses tweets into name / ticker / description)
+  // ---- AI ----
   anthropicApiKey: process.env.ANTHROPIC_API_KEY,
   claudeModel: process.env.CLAUDE_MODEL || "claude-opus-5-5",
+  openaiApiKey: process.env.OPENAI_API_KEY,
+  openaiImageModel: process.env.OPENAI_IMAGE_MODEL || "gpt-image-1",
 
-  // PumpPortal Lightning API (launches on pump.fun from the wallet tied to this key)
-  pumpPortalApiKey: process.env.PUMPPORTAL_API_KEY,
-  devBuySol: num(process.env.DEV_BUY_SOL, 0),
+  // ---- Solana ----
+  rpcUrl: process.env.SOLANA_RPC_URL || "https://api.mainnet-beta.solana.com",
+  treasuryPrivateKey: process.env.TREASURY_PRIVATE_KEY, // base58 secret key (Phantom export format)
+  walletEncryptionKey: process.env.WALLET_ENCRYPTION_KEY, // 64 hex chars, encrypts per-coin creator keys
   priorityFeeSol: num(process.env.PRIORITY_FEE_SOL, 0.0005),
 
-  // Bot behaviour
-  pollIntervalSec: num(process.env.POLL_INTERVAL_SECONDS, 30),
-  dryRun: bool(process.env.DRY_RUN, true), // default ON so nothing launches until you flip it
+  // ---- Launching ----
+  dryRun: bool(process.env.DRY_RUN, true), // default ON: parse, generate image, log — no chain txs, no replies
+  devBuySol: num(process.env.DEV_BUY_SOL, 0),
+  launchFundSol: num(process.env.LAUNCH_FUND_SOL, 0.03), // sent to each new creator wallet (+ dev buy). leftovers are swept back
+  creatorReserveSol: num(process.env.CREATOR_RESERVE_SOL, 0.002), // left in each creator wallet to pay for fee-claim txs
+
+  // ---- Fees → buybacks ----
+  feeSweepIntervalMin: num(process.env.FEE_SWEEP_INTERVAL_MINUTES, 60),
+  minClaimSol: num(process.env.MIN_CLAIM_SOL, 0.005),
+  minBuybackSol: num(process.env.MIN_BUYBACK_SOL, 0.05),
+  treasuryReserveSol: num(process.env.TREASURY_RESERVE_SOL, 0.5), // never spend treasury below this on buybacks
+  maxBuybackSolPerRun: num(process.env.MAX_BUYBACK_SOL_PER_RUN, 2), // spreads big buybacks out to limit price impact
+  burnBuybacks: bool(process.env.BURN_BUYBACKS, false),
+
+  // ---- Abuse limits ----
   perUserCooldownHours: num(process.env.PER_USER_COOLDOWN_HOURS, 24),
   maxLaunchesPerDay: num(process.env.MAX_LAUNCHES_PER_DAY, 50),
   minAccountAgeDays: num(process.env.MIN_ACCOUNT_AGE_DAYS, 7),
   minFollowers: num(process.env.MIN_FOLLOWERS, 10),
 };
 
-export function missingBotConfig() {
+export function missingConfig() {
   const need = {
+    DATABASE_URL: config.databaseUrl,
     X_API_KEY: config.x.appKey,
     X_API_SECRET: config.x.appSecret,
     X_ACCESS_TOKEN: config.x.accessToken,
     X_ACCESS_SECRET: config.x.accessSecret,
     ANTHROPIC_API_KEY: config.anthropicApiKey,
   };
-  if (!config.dryRun) need.PUMPPORTAL_API_KEY = config.pumpPortalApiKey;
+  if (!config.dryRun) {
+    need.SOLANA_RPC_URL = process.env.SOLANA_RPC_URL;
+    need.TREASURY_PRIVATE_KEY = config.treasuryPrivateKey;
+    need.WALLET_ENCRYPTION_KEY = config.walletEncryptionKey;
+  }
   return Object.entries(need).filter(([, v]) => !v).map(([k]) => k);
 }

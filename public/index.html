@@ -51,6 +51,14 @@
     .btn.solid { background: var(--ink); color: #fff; }
     .btn.ghost:hover { background: var(--soft); }
 
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: 18px; margin-bottom: 8px; }
+    .stat { padding: 22px 20px; }
+    .stat + .stat { border-left: 1px solid var(--line); }
+    .stat .v { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; }
+    .stat .k { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .flow { color: #555; font-size: 15px; line-height: 1.55; margin-top: 18px; max-width: 620px; }
+    .flow b { color: var(--ink); }
+
     section { padding: 56px 0; border-top: 1px solid var(--line); }
     h2 { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 28px; }
 
@@ -85,6 +93,8 @@
       .ca .label { display: none; }
       .launch .when { display: none; }
       .launch { grid-template-columns: 44px 1fr; }
+      .stats { grid-template-columns: 1fr; }
+      .stat + .stat { border-left: 0; border-top: 1px solid var(--line); }
     }
   </style>
 </head>
@@ -127,6 +137,16 @@
     </section>
 
     <section>
+      <h2>fees → buybacks</h2>
+      <div class="stats">
+        <div class="stat"><div class="v" id="s-launches">0</div><div class="k">coins launched</div></div>
+        <div class="stat"><div class="v" id="s-fees">0 SOL</div><div class="k">creator fees claimed</div></div>
+        <div class="stat"><div class="v" id="s-buyback">0 SOL</div><div class="k" id="s-buyback-k">spent buying back the main token</div></div>
+      </div>
+      <p class="flow">every coin the goblin launches gets its own fresh wallet. <b>100% of the creator fees</b> from every coin are claimed automatically and used to <b>buy back the main token</b>.</p>
+    </section>
+
+    <section>
       <h2>recent launches <span id="count"></span></h2>
       <div class="launches" id="launches"><div class="empty">loading…</div></div>
     </section>
@@ -166,6 +186,11 @@
         };
       }
       if (r.totalLaunches) $("#count").textContent = "· " + r.totalLaunches;
+      const fmt = (n) => (n >= 100 ? n.toFixed(0) : n >= 1 ? n.toFixed(2) : n.toFixed(3)).replace(/\.?0+$/, "") + " SOL";
+      $("#s-launches").textContent = r.totalLaunches ?? 0;
+      $("#s-fees").textContent = fmt(r.feesClaimedSol || 0);
+      $("#s-buyback").textContent = fmt(r.buybackSol || 0);
+      if (r.burn) $("#s-buyback-k").textContent = "bought back and burned";
     }
 
     async function launches() {
@@ -185,7 +210,7 @@
 
     info().catch(() => {});
     launches().catch(() => ($("#launches").innerHTML = '<div class="empty">couldn’t load launches.</div>'));
-    setInterval(() => launches().catch(() => {}), 30000);
+    setInterval(() => { launches().catch(() => {}); info().catch(() => {}); }, 30000);
   </script>
 </body>
 </html>
