@@ -3,6 +3,7 @@ import express from "express";
 import { config, missingConfig } from "./src/config.js";
 import * as db from "./src/db.js";
 import { startBot } from "./src/bot.js";
+import { closeStream } from "./src/x.js";
 import { startFeeLoop, buybackWallet } from "./src/fees.js";
 
 const webOnly = process.argv.includes("--web-only");
@@ -74,6 +75,14 @@ async function main() {
   app.listen(config.port, "0.0.0.0", () => console.log(`web on :${config.port}`));
   if (webOnly) return;
 
+  // In the Replit editor (not the published app), only run the website by default. Two bots at once fight over
+  // X's single-use refresh token (one of them gets logged out) and over the one realtime stream slot.
+  const inReplitEditor = Boolean(process.env.REPL_ID) && !process.env.REPLIT_DEPLOYMENT;
+  if (inReplitEditor && !/^(1|true|yes)$/i.test(process.env.BOT_IN_WORKSPACE || "")) {
+    console.warn("editor run: website only, bot NOT started (the published app is the bot). Set BOT_IN_WORKSPACE=true to run it here, after stopping the published app.");
+    return;
+  }
+
   const missing = missingConfig();
   if (missing.length) {
     console.warn(`bot NOT started — missing secrets: ${missing.join(", ")}`);
@@ -81,6 +90,14 @@ async function main() {
   }
   await startBot();
   if (!config.dryRun) startFeeLoop();
+}
+
+for (const sig of ["SIGTERM", "SIGINT"]) {
+  process.once(sig, () => {
+    console.log(`${sig}: shutting down`);
+    closeStream();
+    setTimeout(() => process.exit(0), 500);
+  });
 }
 
 main().catch((err) => {

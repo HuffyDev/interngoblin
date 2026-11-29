@@ -117,9 +117,22 @@ export async function sweepableLaunches() {
 }
 
 // ---- fees / buybacks ----
-export async function recordClaim(launchId, lamports, claimSig, sweepSig) {
-  await q("INSERT INTO fee_claims(launch_id,lamports,claim_sig,sweep_sig) VALUES($1,$2,$3,$4)", [launchId, lamports, claimSig, sweepSig]);
+/** Records a fee claim. sweep_sig holds the tx that forwarded the fees to the buyback wallet (null = not forwarded yet). */
+export async function recordClaim(launchId, lamports, claimSig, sweepSig = null) {
+  const { rows } = await q(
+    "INSERT INTO fee_claims(launch_id,lamports,claim_sig,sweep_sig) VALUES($1,$2,$3,$4) RETURNING id",
+    [launchId, lamports, claimSig, sweepSig],
+  );
   await q("UPDATE launches SET fees_claimed_lamports=fees_claimed_lamports+$2, last_claim_at=now() WHERE id=$1", [launchId, lamports]);
+  return rows[0].id;
+}
+/** Claimed fees still sitting in this launch's creator wallet (forward to the buyback wallet failed or hasn't run). */
+export async function unforwardedClaims(launchId) {
+  const { rows } = await q("SELECT id, lamports::text FROM fee_claims WHERE launch_id=$1 AND sweep_sig IS NULL ORDER BY id", [launchId]);
+  return rows.map((r) => ({ id: r.id, lamports: BigInt(r.lamports) }));
+}
+export async function markForwarded(claimId, sig) {
+  await q("UPDATE fee_claims SET sweep_sig=$2 WHERE id=$1", [claimId, sig]);
 }
 export async function recordBuyback(b) {
   await q("INSERT INTO buybacks(lamports,buy_sig,tokens_raw,burn_sig) VALUES($1,$2,$3,$4)", [b.lamports, b.buySig, b.tokensRaw, b.burnSig]);

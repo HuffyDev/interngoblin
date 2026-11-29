@@ -11,7 +11,8 @@
     "export-wallets": "node scripts/export-wallets.js",
     "fee-cycle": "node scripts/fee-cycle.js",
     "logs-key": "node --input-type=module -e \"import('./src/logbuffer.js').then(m => console.info(m.logsKey() ?? 'SESSION_SECRET not set'))\"",
-    "check": "for f in index.js src/*.js scripts/*.js; do node --check $f || exit 1; done"
+    "check": "for f in index.js src/*.js scripts/*.js; do node --check $f || exit 1; done",
+    "test": "node --experimental-test-module-mocks --test \"test/*.test.mjs\""
   },
   "engines": {
     "node": ">=20"

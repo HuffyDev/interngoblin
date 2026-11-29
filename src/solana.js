@@ -88,6 +88,7 @@ export async function pumpPortalTx(body) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(30_000),
   });
   if (res.status !== 200) throw new Error(`PumpPortal ${body.action} ${res.status}: ${await res.text()}`);
   return VersionedTransaction.deserialize(new Uint8Array(await res.arrayBuffer()));

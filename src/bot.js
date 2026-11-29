@@ -55,7 +55,10 @@ export async function handleMention({ id, text, author, photoUrl }) {
     console.log(`done ${id} in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
   } catch (err) {
     console.error(`failed on ${id}:`, err);
-    await reply(id, "something broke on my end launching that, try again in a bit").catch(() => {});
+    const msg = err?.code === "TREASURY_LOW"
+      ? "the goblin is out of launch funds right now, try again later"
+      : "something broke on my end launching that, try again in a bit";
+    await reply(id, msg).catch(() => {});
   }
 }
 

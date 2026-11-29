@@ -116,9 +116,11 @@ async function processLaunch(row) {
 
   if (row.status === "launched") {
     const { gained, sig } = await claimFees(kp);
-    if (gained > 0n) {
-      const fwdSig = await forwardFees(kp, gained); // fees -> buyback wallet, never the treasury
-      await db.recordClaim(row.id, gained, sig, fwdSig);
+    if (gained > 0n) await db.recordClaim(row.id, gained, sig); // recorded before forwarding, so a failed forward is retried
+    // Fees -> buyback wallet, never the treasury. If any forward fails this throws, and the sweep below
+    // does NOT run, so claimed fees can never end up in the treasury. Retried next cycle.
+    for (const c of await db.unforwardedClaims(row.id)) {
+      await db.markForwarded(c.id, await forwardFees(kp, c.lamports));
     }
     await sweepToTreasury(kp, BigInt(lamports(config.creatorReserveSol))); // leftover launch funding only
   } else {

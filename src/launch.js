@@ -60,7 +60,11 @@ export async function launchToken({ name, ticker, description, imagePrompt, phot
     const fund = lamports(config.launchFundSol);
     const fundSig = await withTreasuryLock(async () => {
       const bal = await balance(treasury().publicKey);
-      if (bal < BigInt(fund) + 1_000_000n) throw new Error(`treasury low: ${sol(bal)} SOL`);
+      if (bal < BigInt(fund) + 1_000_000n) {
+        const e = new Error(`treasury low: ${sol(bal)} SOL`);
+        e.code = "TREASURY_LOW";
+        throw e;
+      }
       return transfer(treasury(), creator.publicKey, fund, "fund creator");
     });
     await db.updateLaunch(id, { status: "funded", fund_sig: fundSig });

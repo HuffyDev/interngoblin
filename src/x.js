@@ -100,6 +100,15 @@ function makeQueue(handler) {
   };
 }
 
+let activeStream = null;
+/** Close the realtime stream (on shutdown), so X frees the connection for the next instance. */
+export function closeStream() {
+  try {
+    activeStream?.close();
+  } catch {}
+  activeStream = null;
+}
+
 async function startStream(enqueue) {
   const app = new TwitterApi(config.xBearerToken);
   const rule = `@${me.username} -from:${me.username} -is:retweet`;
@@ -112,6 +121,7 @@ async function startStream(enqueue) {
   }
 
   const stream = await app.v2.searchStream({ ...FIELDS, autoConnect: true });
+  activeStream = stream;
   stream.autoReconnect = true;
   stream.autoReconnectRetries = Infinity;
   stream.on(ETwitterStreamEvent.Data, (ev) => {
