@@ -57,7 +57,7 @@ export async function launchToken({ name, ticker, description, imagePrompt, phot
     const { metadataUri, imageUrl } = await uploadMetadata({ name, ticker, description, image, tweetUrl });
     await db.updateLaunch(id, { metadata_uri: metadataUri, image_url: imageUrl });
 
-    const fund = lamports(config.launchFundSol + config.devBuySol);
+    const fund = lamports(config.launchFundSol);
     const fundSig = await withTreasuryLock(async () => {
       const bal = await balance(treasury().publicKey);
       if (bal < BigInt(fund) + 1_000_000n) throw new Error(`treasury low: ${sol(bal)} SOL`);
@@ -71,7 +71,7 @@ export async function launchToken({ name, ticker, description, imagePrompt, phot
       tokenMetadata: { name, symbol: ticker, uri: metadataUri },
       mint: ca,
       denominatedInSol: "true",
-      amount: config.devBuySol,
+      amount: 0, // no dev buy: treasury SOL is never used to buy tokens
       slippage: 10,
       priorityFee: config.priorityFeeSol,
       pool: "pump",

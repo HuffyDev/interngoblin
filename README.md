@@ -24,9 +24,11 @@ Tag **@interngoblin** on X, ask for a coin, get a CA back. Every coin's creator 
 
 **Fees → buybacks (`src/fees.js`)**, every `FEE_SWEEP_INTERVAL_MINUTES`:
 1. For each creator wallet: estimate claimable creator fees (bonding curve + PumpSwap vaults), simulate the `collectCreatorFee` tx, send only if it nets ≥ `MIN_CLAIM_SOL`.
-2. Sweep the wallet's SOL to the treasury (keeping a tiny reserve for future claims). Failed launches are fully refunded.
-3. Claim the treasury's own creator fees too (covers the main token if the treasury launched it).
-4. Every claimed lamport is spent buying `MAIN_TOKEN_CA` (capped per run, never below `TREASURY_RESERVE_SOL`). Optional burn.
+2. Forward exactly the claimed fees to the dedicated **buyback wallet** (auto-generated, key encrypted in Postgres).
+3. Sweep the creator wallet's leftover launch funding back to the treasury (keeping a tiny reserve for future claims). Failed launches are fully refunded.
+4. The buyback wallet spends its balance buying `MAIN_TOKEN_CA` (capped per run). Optional burn.
+
+**Money separation:** the treasury (your deposit) only ever pays launch costs: no dev buys, no buybacks, it never receives fees. The buyback wallet only ever receives fees and only ever buys the main token.
 
 Every on-chain tx is simulated first; if simulation fails, nothing is sent.
 

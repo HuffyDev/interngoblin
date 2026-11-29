@@ -12,4 +12,10 @@ for (const r of rows) {
   if (showKeys) line.push(`key=${bs58.encode(decrypt(r.creator_secret_enc))}`);
   console.log(line.join("  "));
 }
+const bbEnc = (await q("SELECT value FROM kv WHERE key='buyback_wallet_enc'")).rows[0]?.value;
+if (bbEnc) {
+  const { Keypair } = await import("@solana/web3.js");
+  const bb = Keypair.fromSecretKey(decrypt(bbEnc));
+  console.log(["BUYBACK WALLET", bb.publicKey.toBase58(), ...(showKeys ? [`key=${bs58.encode(bb.secretKey)}`] : [])].join("  "));
+}
 process.exit(0);

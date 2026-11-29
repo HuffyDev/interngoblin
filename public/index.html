@@ -191,6 +191,15 @@
       $("#s-fees").textContent = fmt(r.feesClaimedSol || 0);
       $("#s-buyback").textContent = fmt(r.buybackSol || 0);
       if (r.burn) $("#s-buyback-k").textContent = "bought back and burned";
+      if (r.buybackWallet) {
+        const a = document.createElement("a");
+        a.href = "https://solscan.io/account/" + r.buybackWallet;
+        a.target = "_blank"; a.rel = "noopener";
+        a.textContent = "buyback wallet: " + r.buybackWallet.slice(0, 4) + "…" + r.buybackWallet.slice(-4) + " ↗";
+        a.style.cssText = "display:inline-block;margin-top:12px;font-size:13px;color:var(--muted);font-family:var(--mono);text-decoration:underline";
+        const flow = document.querySelector(".flow");
+        if (!flow.querySelector("a")) flow.appendChild(document.createElement("br")), flow.appendChild(a);
+      }
     }
 
     async function launches() {

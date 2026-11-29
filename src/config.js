@@ -46,15 +46,14 @@ export const config = {
 
   // ---- Launching ----
   dryRun: bool(process.env.DRY_RUN, true), // default ON: parse, generate image, log — no chain txs, no replies
-  devBuySol: num(process.env.DEV_BUY_SOL, 0),
-  launchFundSol: num(process.env.LAUNCH_FUND_SOL, 0.03), // sent to each new creator wallet (+ dev buy). leftovers are swept back
+  // No dev buy, ever: the treasury only pays launch costs, never buys tokens.
+  launchFundSol: num(process.env.LAUNCH_FUND_SOL, 0.03), // sent to each new creator wallet to pay launch costs. leftovers are swept back
   creatorReserveSol: num(process.env.CREATOR_RESERVE_SOL, 0.002), // left in each creator wallet to pay for fee-claim txs
 
   // ---- Fees → buybacks ----
   feeSweepIntervalMin: num(process.env.FEE_SWEEP_INTERVAL_MINUTES, 60),
   minClaimSol: num(process.env.MIN_CLAIM_SOL, 0.005),
   minBuybackSol: num(process.env.MIN_BUYBACK_SOL, 0.05),
-  treasuryReserveSol: num(process.env.TREASURY_RESERVE_SOL, 0.5), // never spend treasury below this on buybacks
   maxBuybackSolPerRun: num(process.env.MAX_BUYBACK_SOL_PER_RUN, 2), // spreads big buybacks out to limit price impact
   burnBuybacks: bool(process.env.BURN_BUYBACKS, false),
 

@@ -1,14 +1,19 @@
 // Fee loop: every FEE_SWEEP_INTERVAL_MINUTES
-//   1. for each creator wallet: claim pump.fun / PumpSwap creator fees (if worth it), sweep SOL to treasury
-//   2. also claim the treasury's own creator fees (covers the main token if the treasury launched it)
-//   3. spend all claimed fees buying the main token (optional: burn what was bought)
+//   1. for each creator wallet: claim pump.fun / PumpSwap creator fees (if worth it) and forward
+//      EXACTLY the claimed amount to the dedicated BUYBACK wallet
+//   2. sweep the creator wallet's leftover launch funding back to the treasury
+//   3. the buyback wallet spends its balance buying the main token (optional: burn)
+//
+// Money separation (strict):
+//   - TREASURY: your deposit. Only ever spent on funding launches. Never spent on buybacks.
+//   - BUYBACK WALLET: receives only claimed creator fees. Only ever spends on buying the main token.
 import { createBurnCheckedInstruction } from "@solana/spl-token";
 import { TransactionMessage, VersionedTransaction } from "@solana/web3.js";
 import { config } from "./config.js";
-import { decrypt } from "./crypto.js";
+import { encrypt, decrypt } from "./crypto.js";
 import * as db from "./db.js";
 import {
-  connection, Keypair, PublicKey, treasury, withTreasuryLock, balance, transfer,
+  connection, Keypair, PublicKey, treasury, balance, transfer,
   pumpPortalTx, sendSigned, lamports, sol, TRANSFER_FEE_LAMPORTS,
 } from "./solana.js";
 
@@ -71,6 +76,25 @@ async function claimFees(kp) {
   return { gained, sig };
 }
 
+// Dedicated buyback wallet: generated once, key stored encrypted in the DB.
+let _buybackWallet;
+export async function buybackWallet() {
+  if (_buybackWallet) return _buybackWallet;
+  let enc = await db.kvGet("buyback_wallet_enc");
+  if (!enc) {
+    const kp = Keypair.generate();
+    await db.q("INSERT INTO kv(key,value) VALUES('buyback_wallet_enc',$1) ON CONFLICT DO NOTHING", [encrypt(kp.secretKey)]);
+    enc = await db.kvGet("buyback_wallet_enc"); // re-read in case another process created it first
+  }
+  _buybackWallet = Keypair.fromSecretKey(decrypt(enc));
+  return _buybackWallet;
+}
+
+async function forwardFees(kp, gained) {
+  const bb = await buybackWallet();
+  return transfer(kp, bb.publicKey, gained, "fees to buyback wallet");
+}
+
 async function sweepToTreasury(kp, keep) {
   const bal = await balance(kp.publicKey);
   const amount = bal - keep - TRANSFER_FEE_LAMPORTS;
@@ -92,18 +116,15 @@ async function processLaunch(row) {
 
   if (row.status === "launched") {
     const { gained, sig } = await claimFees(kp);
-    const sweepSig = await sweepToTreasury(kp, BigInt(lamports(config.creatorReserveSol)));
-    if (gained > 0n) await db.recordClaim(row.id, gained, sig, sweepSig);
+    if (gained > 0n) {
+      const fwdSig = await forwardFees(kp, gained); // fees -> buyback wallet, never the treasury
+      await db.recordClaim(row.id, gained, sig, fwdSig);
+    }
+    await sweepToTreasury(kp, BigInt(lamports(config.creatorReserveSol))); // leftover launch funding only
   } else {
     // Never launched: return everything to the treasury.
     await sweepToTreasury(kp, 0n);
   }
-}
-
-async function claimTreasuryOwnFees() {
-  const t = treasury();
-  const { gained, sig } = await withTreasuryLock(() => claimFees(t));
-  if (gained > 0n) await db.recordClaim(null, gained, sig, null);
 }
 
 async function tokenBalance(owner, mint) {
@@ -122,57 +143,51 @@ async function tokenBalance(owner, mint) {
   return { amount, account, decimals, programId };
 }
 
+// SOL kept in the buyback wallet for tx fees + the token account rent on the first buy.
+const BUYBACK_WALLET_FEE_RESERVE = 5_000_000n; // 0.005 SOL
+
 async function buyback() {
   if (!config.mainTokenCa) return;
-  const pending = await db.pendingBuybackLamports();
-  if (pending < BigInt(lamports(config.minBuybackSol))) return;
+  const bb = await buybackWallet(); // spends ONLY from the buyback wallet, never the treasury
+  const mint = new PublicKey(config.mainTokenCa);
 
-  await withTreasuryLock(async () => {
-    const t = treasury();
-    const mint = new PublicKey(config.mainTokenCa);
-    const bal = await balance(t.publicKey);
-    const spendable = bal - BigInt(lamports(config.treasuryReserveSol));
-    let amount = pending < spendable ? pending : spendable;
-    const cap = BigInt(lamports(config.maxBuybackSolPerRun));
-    if (amount > cap) amount = cap;
-    if (amount < BigInt(lamports(config.minBuybackSol))) {
-      console.warn(`buyback skipped: ${sol(pending)} SOL pending but treasury only has ${sol(bal)} SOL`);
-      return;
-    }
+  let amount = (await balance(bb.publicKey)) - BUYBACK_WALLET_FEE_RESERVE;
+  const cap = BigInt(lamports(config.maxBuybackSolPerRun));
+  if (amount > cap) amount = cap;
+  if (amount < BigInt(lamports(config.minBuybackSol))) return;
 
-    const pre = await tokenBalance(t.publicKey, mint);
-    const tx = await pumpPortalTx({
-      publicKey: t.publicKey.toBase58(),
-      action: "buy",
-      mint: config.mainTokenCa,
-      denominatedInSol: "true",
-      amount: sol(amount),
-      slippage: 15,
-      priorityFee: config.priorityFeeSol,
-      pool: "auto",
-    });
-    tx.sign([t]);
-    const buySig = await sendSigned(tx, "buyback");
-    const post = await tokenBalance(t.publicKey, mint);
-    const bought = post.amount - pre.amount;
-    console.log(`buyback: ${sol(amount)} SOL → ${bought} raw tokens (${buySig})`);
-
-    let burnSig = null;
-    if (config.burnBuybacks && bought > 0n && post.account) {
-      const { blockhash } = await connection.getLatestBlockhash("confirmed");
-      const msg = new TransactionMessage({
-        payerKey: t.publicKey,
-        recentBlockhash: blockhash,
-        instructions: [createBurnCheckedInstruction(post.account, mint, t.publicKey, bought, post.decimals, [], post.programId)],
-      }).compileToV0Message();
-      const burnTx = new VersionedTransaction(msg);
-      burnTx.sign([t]);
-      burnSig = await sendSigned(burnTx, "burn buyback");
-      console.log(`burned ${bought} raw tokens (${burnSig})`);
-    }
-
-    await db.recordBuyback({ lamports: amount, buySig, tokensRaw: bought.toString(), burnSig });
+  const pre = await tokenBalance(bb.publicKey, mint);
+  const tx = await pumpPortalTx({
+    publicKey: bb.publicKey.toBase58(),
+    action: "buy",
+    mint: config.mainTokenCa,
+    denominatedInSol: "true",
+    amount: sol(amount),
+    slippage: 15,
+    priorityFee: config.priorityFeeSol,
+    pool: "auto",
   });
+  tx.sign([bb]);
+  const buySig = await sendSigned(tx, "buyback");
+  const post = await tokenBalance(bb.publicKey, mint);
+  const bought = post.amount - pre.amount;
+  console.log(`buyback: ${sol(amount)} SOL -> ${bought} raw tokens (${buySig})`);
+
+  let burnSig = null;
+  if (config.burnBuybacks && bought > 0n && post.account) {
+    const { blockhash } = await connection.getLatestBlockhash("confirmed");
+    const msg = new TransactionMessage({
+      payerKey: bb.publicKey,
+      recentBlockhash: blockhash,
+      instructions: [createBurnCheckedInstruction(post.account, mint, bb.publicKey, bought, post.decimals, [], post.programId)],
+    }).compileToV0Message();
+    const burnTx = new VersionedTransaction(msg);
+    burnTx.sign([bb]);
+    burnSig = await sendSigned(burnTx, "burn buyback");
+    console.log(`burned ${bought} raw tokens (${burnSig})`);
+  }
+
+  await db.recordBuyback({ lamports: amount, buySig, tokensRaw: bought.toString(), burnSig });
 }
 
 export async function runFeeCycle() {
@@ -183,11 +198,6 @@ export async function runFeeCycle() {
     } catch (err) {
       console.error(`fee cycle: ${row.ticker} ${row.ca}:`, err.message);
     }
-  }
-  try {
-    await claimTreasuryOwnFees();
-  } catch (err) {
-    console.error("treasury fee claim:", err.message);
   }
   try {
     await buyback();
@@ -209,5 +219,7 @@ export function startFeeLoop() {
   };
   setTimeout(tick, 60_000); // first run a minute after boot
   setInterval(tick, config.feeSweepIntervalMin * 60 * 1000);
-  console.log(`fee → buyback loop every ${config.feeSweepIntervalMin} min (burn=${config.burnBuybacks})`);
+  buybackWallet().then((bb) =>
+    console.log(`fee -> buyback loop every ${config.feeSweepIntervalMin} min (burn=${config.burnBuybacks}); buyback wallet ${bb.publicKey.toBase58()}`),
+  );
 }

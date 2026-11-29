@@ -124,13 +124,6 @@ export async function recordClaim(launchId, lamports, claimSig, sweepSig) {
 export async function recordBuyback(b) {
   await q("INSERT INTO buybacks(lamports,buy_sig,tokens_raw,burn_sig) VALUES($1,$2,$3,$4)", [b.lamports, b.buySig, b.tokensRaw, b.burnSig]);
 }
-/** Fees claimed but not yet spent on buybacks. */
-export async function pendingBuybackLamports() {
-  const { rows } = await q(
-    "SELECT (SELECT coalesce(sum(lamports),0) FROM fee_claims) - (SELECT coalesce(sum(lamports),0) FROM buybacks) AS pending",
-  );
-  return BigInt(rows[0].pending);
-}
 export async function stats() {
   const { rows } = await q(`
     SELECT

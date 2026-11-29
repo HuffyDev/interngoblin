@@ -2,7 +2,7 @@ import express from "express";
 import { config, missingConfig } from "./src/config.js";
 import * as db from "./src/db.js";
 import { startBot } from "./src/bot.js";
-import { startFeeLoop } from "./src/fees.js";
+import { startFeeLoop, buybackWallet } from "./src/fees.js";
 
 const webOnly = process.argv.includes("--web-only");
 const app = express();
@@ -21,6 +21,9 @@ app.get("/api/info", async (_req, res) => {
       buybackSol: lamportsToSol(s.buyback_lamports),
       buybackCount: s.buyback_count,
       burn: config.burnBuybacks,
+      buybackWallet: (await db.kvGet("buyback_wallet_enc")) && config.walletEncryptionKey
+        ? (await buybackWallet()).publicKey.toBase58()
+        : null,
     });
   } catch (e) {
     res.status(500).json({ error: "db unavailable" });
