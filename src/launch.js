@@ -44,10 +44,14 @@ async function pinataUpload(blob, filename) {
 
 async function uploadMetadata({ ca, name, ticker, description, image, tweetUrl }) {
   if (config.pinataJwt) {
-    const imageUrl = await pinataUpload(new Blob([image], { type: "image/png" }), `${ticker}.png`);
-    const meta = metadataJson({ name, ticker, description, imageUrl, tweetUrl });
-    const metadataUri = await pinataUpload(new Blob([JSON.stringify(meta)], { type: "application/json" }), `${ticker}.json`);
-    return { metadataUri, imageUrl };
+    try {
+      const imageUrl = await pinataUpload(new Blob([image], { type: "image/png" }), `${ticker}.png`);
+      const meta = metadataJson({ name, ticker, description, imageUrl, tweetUrl });
+      const metadataUri = await pinataUpload(new Blob([JSON.stringify(meta)], { type: "application/json" }), `${ticker}.json`);
+      return { metadataUri, imageUrl };
+    } catch (e) {
+      console.warn(`Pinata failed, self-hosting metadata instead: ${e.message}`);
+    }
   }
   const imageUrl = `${config.publicUrl}/img/${ca}.png`;
   const meta = metadataJson({ name, ticker, description, imageUrl, tweetUrl });
