@@ -51,7 +51,7 @@ export async function pin(bytes, filename, type) {
 }
 
 /** Ask the gateway for a freshly pinned file so it's cached before pump.fun and the trading sites look it up. */
-export async function warm(url, ms = 10_000) {
+export async function warm(url, ms = 5_000) {
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(ms) });
     await res.arrayBuffer();
