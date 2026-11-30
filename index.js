@@ -7,6 +7,7 @@ import { closeStream } from "./src/x.js";
 import { startFeeLoop, buybackWallet } from "./src/fees.js";
 import { startAutoPosts } from "./src/posts.js";
 import { xConnectRouter } from "./src/xconnect.js";
+import { checkPinata } from "./src/pinata.js";
 
 const webOnly = process.argv.includes("--web-only");
 const app = express();
@@ -111,6 +112,8 @@ async function main() {
     console.warn("editor run: website only, bot NOT started (the published app is the bot). Set BOT_IN_WORKSPACE=true to run it here, after stopping the published app.");
     return;
   }
+
+  await checkPinata();
 
   const missing = missingConfig();
   if (missing.length) {

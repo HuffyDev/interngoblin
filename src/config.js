@@ -9,8 +9,14 @@ export const config = {
   siteUrl: process.env.SITE_URL || "",
   // Where coin images + metadata are served from when they're self-hosted (no PINATA_JWT).
   publicUrl: (process.env.SITE_URL || "https://interngoblin.replit.app").replace(/\/+$/, ""),
-  // Only a JWT works (3 dot-separated parts). A plain 20-char "API key" is ignored, and the app self-hosts instead.
-  pinataJwt: [process.env.PINATA_JWT, process.env.PINATA_API].map((v) => (v || "").trim()).find((v) => v.split(".").length === 3) || "", // optional: pin coin images + metadata to IPFS via Pinata instead
+  // Pinata (IPFS) for coin images + metadata. JWT preferred; a legacy API key + secret also works.
+  pinata: (() => {
+    const vals = [process.env.PINATA_JWT, process.env.PINATA_API].map((v) => (v || "").trim());
+    const jwt = vals.find((v) => v.split(".").length === 3) || "";
+    const key = (process.env.PINATA_API_KEY || vals.find((v) => v && v.split(".").length !== 3) || "").trim();
+    const secret = (process.env.PINATA_API_SECRET || process.env.PINATA_SECRET || process.env.PINATA_SECRET_API_KEY || "").trim();
+    return { jwt, key, secret };
+  })(),
 
   // ---- Branding / main token ----
   botHandle: (process.env.BOT_HANDLE || "interngoblin").replace(/^@/, ""),

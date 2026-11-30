@@ -8,11 +8,12 @@ import { config } from "./config.js";
 import { encrypt } from "./crypto.js";
 import * as db from "./db.js";
 import { tokenImage } from "./image.js";
+import { pin, pinataMode, warm } from "./pinata.js";
 import { Keypair, treasury, withTreasuryLock, balance, transfer, lamports, sol, pumpPortalTx, sendSigned } from "./solana.js";
 
 // pump.fun no longer accepts uploads to pump.fun/api/ipfs. Two options:
-//  - PINATA_JWT set: pin the image and metadata JSON to IPFS via Pinata (what PumpPortal's docs now use).
-//  - otherwise: self-host them from this app (Postgres-backed) at <publicUrl>/img/<ca>.png and /meta/<ca>.json.
+//  - Pinata configured: pin the image and metadata JSON to IPFS (what PumpPortal's docs now use), then warm the gateway.
+//  - otherwise (or if Pinata fails): self-host them from this app (Postgres-backed) at <publicUrl>/img/<ca>.png and /meta/<ca>.json.
 function metadataJson({ name, ticker, description, imageUrl, tweetUrl }) {
   return {
     name,
@@ -26,31 +27,18 @@ function metadataJson({ name, ticker, description, imageUrl, tweetUrl }) {
   };
 }
 
-async function pinataUpload(blob, filename) {
-  const form = new FormData();
-  form.append("network", "public");
-  form.append("file", blob, filename);
-  const res = await fetch("https://uploads.pinata.cloud/v3/files", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${config.pinataJwt}` },
-    body: form,
-    signal: AbortSignal.timeout(60_000),
-  });
-  if (!res.ok) throw new Error(`Pinata upload failed: ${res.status} ${(await res.text()).slice(0, 300)}`);
-  const cid = (await res.json())?.data?.cid;
-  if (!cid) throw new Error("Pinata upload returned no cid");
-  return `https://ipfs.io/ipfs/${cid}`;
-}
-
 async function uploadMetadata({ ca, name, ticker, description, image, tweetUrl }) {
-  if (config.pinataJwt) {
+  if (pinataMode()) {
     try {
-      const imageUrl = await pinataUpload(new Blob([image], { type: "image/png" }), `${ticker}.png`);
+      const imageUrl = await pin(image, `${ticker}.png`, "image/png");
+      const warmedImage = warm(imageUrl); // in parallel with the metadata upload
       const meta = metadataJson({ name, ticker, description, imageUrl, tweetUrl });
-      const metadataUri = await pinataUpload(new Blob([JSON.stringify(meta)], { type: "application/json" }), `${ticker}.json`);
+      const metadataUri = await pin(Buffer.from(JSON.stringify(meta)), `${ticker}.json`, "application/json");
+      const [imgOk, metaOk] = await Promise.all([warmedImage, warm(metadataUri)]);
+      console.log(`pinned $${ticker} to IPFS: image ${imageUrl} (${imgOk ? "warm" : "not warm yet"}), metadata ${metadataUri} (${metaOk ? "warm" : "not warm yet"})`);
       return { metadataUri, imageUrl };
     } catch (e) {
-      console.warn(`Pinata failed, self-hosting metadata instead: ${e.message}`);
+      console.error(`Pinata FAILED, self-hosting $${ticker} metadata instead: ${e.message}`);
     }
   }
   const imageUrl = `${config.publicUrl}/img/${ca}.png`;
