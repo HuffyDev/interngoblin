@@ -12,7 +12,7 @@ import { pin, pinataMode, warm } from "./pinata.js";
 import { Keypair, treasury, withTreasuryLock, balance, transfer, lamports, sol, pumpPortalTx, sendSigned } from "./solana.js";
 
 // pump.fun no longer accepts uploads to pump.fun/api/ipfs. Two options:
-//  - Pinata configured: pin the image and metadata JSON to IPFS (what PumpPortal's docs now use), then warm the gateway.
+//  - Pinata configured: pin the image and metadata JSON to IPFS (what PumpPortal's docs now use), then nudge the gateway in the background.
 //  - otherwise (or if Pinata fails): self-host them from this app (Postgres-backed) at <publicUrl>/img/<ca>.png and /meta/<ca>.json.
 function metadataJson({ name, ticker, description, imageUrl, tweetUrl }) {
   return {
@@ -30,12 +30,13 @@ function metadataJson({ name, ticker, description, imageUrl, tweetUrl }) {
 async function uploadMetadata({ ca, name, ticker, description, image, tweetUrl }) {
   if (pinataMode()) {
     try {
+      const t0 = Date.now();
       const imageUrl = await pin(image, `${ticker}.png`, "image/png");
-      const warmedImage = warm(imageUrl); // in parallel with the metadata upload
       const meta = metadataJson({ name, ticker, description, imageUrl, tweetUrl });
       const metadataUri = await pin(Buffer.from(JSON.stringify(meta)), `${ticker}.json`, "application/json");
-      const [imgOk, metaOk] = await Promise.all([warmedImage, warm(metadataUri)]);
-      console.log(`pinned $${ticker} to IPFS: image ${imageUrl} (${imgOk ? "warm" : "not warm yet"}), metadata ${metadataUri} (${metaOk ? "warm" : "not warm yet"})`);
+      console.log(`pinned ${ticker} to IPFS in ${Date.now() - t0}ms: image ${imageUrl}, metadata ${metadataUri}`);
+      // Nudge the public gateway in the background; never delays the launch.
+      warm(imageUrl, 30_000).then(() => warm(metadataUri, 30_000));
       return { metadataUri, imageUrl };
     } catch (e) {
       console.error(`Pinata FAILED, self-hosting $${ticker} metadata instead: ${e.message}`);

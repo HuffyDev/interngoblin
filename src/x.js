@@ -179,8 +179,8 @@ export async function startIntake(handler) {
       await startStream(enqueue);
       streaming = true;
     } catch (e) {
-      console.warn("realtime stream unavailable, polling only for now (retrying in 5 min):", e?.data?.detail ?? e?.data ?? e.message);
-      setTimeout(tryStream, 5 * 60_000);
+      console.warn("realtime stream unavailable, polling only for now (retrying in 1 min):", e?.data?.detail ?? e?.data ?? e.message);
+      setTimeout(tryStream, 60_000);
     }
   };
   if (config.useStream && config.xBearerToken) await tryStream();

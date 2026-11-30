@@ -54,6 +54,16 @@ async function imageModels() {
   return modelCandidates;
 }
 
+/** Look up the image model at startup so the first launch doesn't wait for it. */
+export async function preloadImageModels() {
+  if (!config.openaiApiKey) return;
+  try {
+    await imageModels();
+  } catch (e) {
+    console.warn("image model preload failed (will retry on first launch):", e.message);
+  }
+}
+
 function requestBody(model, prompt) {
   const body = { model, prompt: `${prompt}\n\n${STYLE}`, size: "1024x1024", n: 1 };
   if (model.startsWith("dall-e")) {

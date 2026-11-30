@@ -8,6 +8,7 @@ import { startFeeLoop, buybackWallet } from "./src/fees.js";
 import { startAutoPosts } from "./src/posts.js";
 import { xConnectRouter } from "./src/xconnect.js";
 import { checkPinata } from "./src/pinata.js";
+import { preloadImageModels } from "./src/image.js";
 
 const webOnly = process.argv.includes("--web-only");
 const app = express();
@@ -113,7 +114,7 @@ async function main() {
     return;
   }
 
-  await checkPinata();
+  await Promise.all([checkPinata(), preloadImageModels()]);
 
   const missing = missingConfig();
   if (missing.length) {
