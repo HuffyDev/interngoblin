@@ -64,6 +64,31 @@ app.get("/api/buybacks", async (_req, res) => {
 
 app.get("/healthz", (_req, res) => res.send("ok"));
 
+// Self-hosted coin image + metadata (the on-chain metadata URI points here when PINATA_JWT isn't set).
+const CA_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+app.get("/img/:file", async (req, res) => {
+  const ca = req.params.file.replace(/\.png$/, "");
+  if (!CA_RE.test(ca)) return res.status(404).end();
+  try {
+    const a = await db.getAsset(ca);
+    if (!a) return res.status(404).end();
+    res.set({ "Cache-Control": "public, max-age=31536000, immutable", "Access-Control-Allow-Origin": "*" }).type("png").send(a.image);
+  } catch {
+    res.status(500).end();
+  }
+});
+app.get("/meta/:file", async (req, res) => {
+  const ca = req.params.file.replace(/\.json$/, "");
+  if (!CA_RE.test(ca)) return res.status(404).end();
+  try {
+    const a = await db.getAsset(ca);
+    if (!a) return res.status(404).end();
+    res.set({ "Cache-Control": "public, max-age=31536000, immutable", "Access-Control-Allow-Origin": "*" }).json(a.metadata);
+  } catch {
+    res.status(500).end();
+  }
+});
+
 // Recent console output (redacted). Needs header `x-logs-key` = output of `npm run logs-key`.
 app.get("/api/logs", (req, res) => {
   if (!logsKeyMatches(req.get("x-logs-key"))) return res.status(404).send("not found");

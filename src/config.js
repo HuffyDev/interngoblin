@@ -7,6 +7,9 @@ export const config = {
   // ---- Web ----
   port: num(process.env.PORT, 3000),
   siteUrl: process.env.SITE_URL || "",
+  // Where coin images + metadata are served from when they're self-hosted (no PINATA_JWT).
+  publicUrl: (process.env.SITE_URL || "https://interngoblin.replit.app").replace(/\/+$/, ""),
+  pinataJwt: process.env.PINATA_JWT || "", // optional: pin coin images + metadata to IPFS via Pinata instead
 
   // ---- Branding / main token ----
   botHandle: (process.env.BOT_HANDLE || "interngoblin").replace(/^@/, ""),

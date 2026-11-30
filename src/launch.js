@@ -1,6 +1,6 @@
 // Full launch pipeline for one coin:
 //   1. pick/generate the image
-//   2. upload image + metadata to pump.fun IPFS (image is bound to the metadata URI before launch)
+//   2. store image + metadata (Pinata IPFS, or self-hosted) so the metadata URI exists before launch
 //   3. create a brand-new creator wallet, store its key encrypted
 //   4. fund it from the treasury
 //   5. build the create tx via PumpPortal (local API), sign with mint + creator keys, simulate, send
@@ -10,22 +10,49 @@ import * as db from "./db.js";
 import { tokenImage } from "./image.js";
 import { Keypair, treasury, withTreasuryLock, balance, transfer, lamports, sol, pumpPortalTx, sendSigned } from "./solana.js";
 
-async function uploadMetadata({ name, ticker, description, image, tweetUrl }) {
-  const form = new FormData();
-  form.append("file", new Blob([image], { type: "image/png" }), `${ticker}.png`);
-  form.append("name", name);
-  form.append("symbol", ticker);
-  form.append("description", description);
-  form.append("twitter", tweetUrl);
-  form.append("telegram", "");
-  form.append("website", config.siteUrl || `https://x.com/${config.botHandle}`);
-  form.append("showName", "true");
+// pump.fun no longer accepts uploads to pump.fun/api/ipfs. Two options:
+//  - PINATA_JWT set: pin the image and metadata JSON to IPFS via Pinata (what PumpPortal's docs now use).
+//  - otherwise: self-host them from this app (Postgres-backed) at <publicUrl>/img/<ca>.png and /meta/<ca>.json.
+function metadataJson({ name, ticker, description, imageUrl, tweetUrl }) {
+  return {
+    name,
+    symbol: ticker,
+    description,
+    image: imageUrl,
+    showName: true,
+    createdOn: "https://pump.fun",
+    twitter: tweetUrl,
+    website: config.siteUrl || `https://x.com/${config.botHandle}`,
+  };
+}
 
-  const res = await fetch("https://pump.fun/api/ipfs", { method: "POST", body: form, signal: AbortSignal.timeout(60_000) });
-  if (!res.ok) throw new Error(`IPFS upload failed: ${res.status} ${await res.text()}`);
-  const json = await res.json();
-  if (!json.metadataUri) throw new Error(`IPFS upload returned no metadataUri: ${JSON.stringify(json)}`);
-  return { metadataUri: json.metadataUri, imageUrl: json.metadata?.image ?? null };
+async function pinataUpload(blob, filename) {
+  const form = new FormData();
+  form.append("network", "public");
+  form.append("file", blob, filename);
+  const res = await fetch("https://uploads.pinata.cloud/v3/files", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${config.pinataJwt}` },
+    body: form,
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (!res.ok) throw new Error(`Pinata upload failed: ${res.status} ${(await res.text()).slice(0, 300)}`);
+  const cid = (await res.json())?.data?.cid;
+  if (!cid) throw new Error("Pinata upload returned no cid");
+  return `https://ipfs.io/ipfs/${cid}`;
+}
+
+async function uploadMetadata({ ca, name, ticker, description, image, tweetUrl }) {
+  if (config.pinataJwt) {
+    const imageUrl = await pinataUpload(new Blob([image], { type: "image/png" }), `${ticker}.png`);
+    const meta = metadataJson({ name, ticker, description, imageUrl, tweetUrl });
+    const metadataUri = await pinataUpload(new Blob([JSON.stringify(meta)], { type: "application/json" }), `${ticker}.json`);
+    return { metadataUri, imageUrl };
+  }
+  const imageUrl = `${config.publicUrl}/img/${ca}.png`;
+  const meta = metadataJson({ name, ticker, description, imageUrl, tweetUrl });
+  await db.saveAsset(ca, image, meta);
+  return { metadataUri: `${config.publicUrl}/meta/${ca}.json`, imageUrl };
 }
 
 export async function launchToken({ name, ticker, description, imagePrompt, photoUrl, tweetId, tweetUrl, requester }) {
@@ -54,7 +81,7 @@ export async function launchToken({ name, ticker, description, imagePrompt, phot
   });
 
   try {
-    const { metadataUri, imageUrl } = await uploadMetadata({ name, ticker, description, image, tweetUrl });
+    const { metadataUri, imageUrl } = await uploadMetadata({ ca, name, ticker, description, image, tweetUrl });
     await db.updateLaunch(id, { metadata_uri: metadataUri, image_url: imageUrl });
 
     const fund = lamports(config.launchFundSol);

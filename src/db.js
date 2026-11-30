@@ -50,6 +50,12 @@ export async function migrate() {
       sweep_sig text,
       created_at timestamptz NOT NULL DEFAULT now()
     );
+    CREATE TABLE IF NOT EXISTS token_assets (
+      ca text PRIMARY KEY,
+      image bytea NOT NULL,
+      metadata jsonb NOT NULL,
+      created_at timestamptz NOT NULL DEFAULT now()
+    );
     CREATE TABLE IF NOT EXISTS buybacks (
       id serial PRIMARY KEY,
       lamports bigint NOT NULL,
@@ -59,6 +65,18 @@ export async function migrate() {
       created_at timestamptz NOT NULL DEFAULT now()
     );
   `);
+}
+
+// ---- self-hosted coin image + metadata ----
+export async function saveAsset(ca, image, metadata) {
+  await q(
+    "INSERT INTO token_assets(ca,image,metadata) VALUES($1,$2,$3) ON CONFLICT(ca) DO UPDATE SET image=EXCLUDED.image, metadata=EXCLUDED.metadata",
+    [ca, image, JSON.stringify(metadata)],
+  );
+}
+export async function getAsset(ca) {
+  const { rows } = await q("SELECT image, metadata FROM token_assets WHERE ca=$1", [ca]);
+  return rows[0] ?? null;
 }
 
 // ---- kv ----
