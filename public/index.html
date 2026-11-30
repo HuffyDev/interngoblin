@@ -4,97 +4,157 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>interngoblin</title>
-  <meta name="description" content="Tag @interngoblin on X, ask for a coin, get a CA back." />
+  <meta name="description" content="Tag @interngoblin on X with a coin idea. It launches it on pump.fun and replies with the CA." />
   <link rel="icon" href="/goblin.png" />
   <meta property="og:title" content="interngoblin" />
   <meta property="og:description" content="tag me. i launch your coin." />
   <meta property="og:image" content="/goblin.png" />
+  <meta name="theme-color" content="#ffffff" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #ffffff;
-      --ink: #0b0b0b;
-      --muted: #8a8a8a;
-      --line: #ececec;
-      --soft: #f7f7f7;
+      --paper: #ffffff;
+      --ink: #000000;
+      --graphite: #5e5e5e;
+      --rule: #e8e8e4;
+      --wash: #f6f6f3;
+      --marker: #ffea3d;   /* highlighter: the one accent */
+      --live: #16c25f;
+      --x-blue: #1d9bf0;
+      --sans: "Bricolage Grotesque", system-ui, sans-serif;
       --mono: "JetBrains Mono", ui-monospace, monospace;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { background: var(--bg); color: var(--ink); }
-    body { font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 17px; line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+    ::selection { background: var(--marker); color: var(--ink); }
     a { color: inherit; text-decoration: none; }
-    .wrap { max-width: 880px; margin: 0 auto; padding: 0 20px; }
+    button { font: inherit; color: inherit; }
+    :focus-visible { outline: 2.5px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
 
-    nav { display: flex; align-items: center; justify-content: space-between; height: 72px; }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.01em; }
-    .brand img { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--ink); }
-    .x-link { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); transition: border-color .15s; }
-    .x-link:hover { border-color: var(--ink); }
+    /* nav */
+    nav { display: flex; align-items: center; justify-content: space-between; height: 76px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px; letter-spacing: -0.02em; }
+    .brand img { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--ink); }
+    .nav-r { display: flex; align-items: center; gap: 18px; font-size: 15px; font-weight: 500; }
+    .nav-r .status { display: inline-flex; align-items: center; gap: 8px; color: var(--graphite); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--live); box-shadow: 0 0 0 0 rgba(22,194,95,.5); animation: ping 2.4s infinite; }
+    @keyframes ping { 70% { box-shadow: 0 0 0 7px rgba(22,194,95,0); } 100% { box-shadow: 0 0 0 0 rgba(22,194,95,0); } }
+    .x-link { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--ink); transition: background .15s, color .15s; }
+    .x-link:hover { background: var(--ink); color: var(--paper); }
     .x-link svg { width: 15px; height: 15px; }
 
-    .hero { text-align: center; padding: 64px 0 56px; }
-    .avatar { width: 148px; height: 148px; border-radius: 50%; border: 3px solid var(--ink); background: #fff; animation: bob 4s ease-in-out infinite; }
-    @keyframes bob { 50% { transform: translateY(-6px) rotate(-2deg); } }
-    h1 { font-size: clamp(38px, 7vw, 64px); font-weight: 800; letter-spacing: -0.045em; line-height: 1; margin-top: 28px; }
-    .sub { color: var(--muted); font-size: 17px; margin-top: 14px; }
+    /* hero */
+    .hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; padding: 48px 0 96px; }
+    .goblin { width: 92px; height: 92px; border-radius: 50%; border: 2.5px solid var(--ink); background: #fff; animation: bob 4s ease-in-out infinite; transform-origin: 50% 90%; cursor: pointer; }
+    .goblin:hover, .goblin.poke { animation: wiggle .5s ease-in-out; }
+    @keyframes bob { 50% { transform: translateY(-5px) rotate(-3deg); } }
+    @keyframes wiggle { 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
+    h1 { font-size: clamp(52px, 8.4vw, 104px); font-weight: 800; letter-spacing: -0.055em; line-height: .9; margin-top: 26px; font-variation-settings: "opsz" 96; }
+    .sub { color: var(--graphite); font-size: 19px; line-height: 1.45; margin-top: 22px; max-width: 30ch; }
 
-    .ca { display: inline-flex; align-items: center; gap: 12px; margin-top: 36px; padding: 8px 8px 8px 16px; border: 1px solid var(--line); border-radius: 999px; max-width: 100%; }
-    .ca .label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-    .ca code { font-family: var(--mono); font-size: 13px; color: #444; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-    .copy { font: inherit; font-size: 13px; font-weight: 600; background: var(--ink); color: #fff; border: 0; border-radius: 999px; padding: 8px 14px; cursor: pointer; flex-shrink: 0; }
-    .copy:active { transform: scale(.97); }
+    .ca { display: flex; align-items: center; gap: 10px; margin-top: 34px; padding: 6px 6px 6px 18px; border: 2px solid var(--ink); border-radius: 999px; max-width: 460px; }
+    .ca .lbl { font-weight: 700; font-size: 15px; }
+    .ca code { font-family: var(--mono); font-size: 13.5px; color: var(--graphite); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+    .copy { background: var(--marker); border: 0; border-radius: 999px; padding: 10px 16px; font-weight: 700; font-size: 14px; cursor: pointer; flex-shrink: 0; transition: transform .1s; min-width: 76px; }
+    .copy:active { transform: scale(.96); }
+    .ctas { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+    .btn { font-size: 15px; font-weight: 700; padding: 13px 22px; border-radius: 999px; border: 2px solid var(--ink); transition: transform .12s, box-shadow .12s; }
+    .btn:hover { transform: translate(-2px, -2px); box-shadow: 3px 3px 0 var(--ink); }
+    .btn.solid { background: var(--ink); color: var(--paper); }
+    .btn.solid:hover { box-shadow: 3px 3px 0 var(--marker), 3px 3px 0 1.5px var(--ink); }
 
-    .ctas { display: flex; gap: 10px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
-    .btn { font-size: 14px; font-weight: 600; padding: 12px 20px; border-radius: 999px; border: 1px solid var(--ink); }
-    .btn.solid { background: var(--ink); color: #fff; }
-    .btn.ghost:hover { background: var(--soft); }
+    /* live demo thread */
+    .hero > div { min-width: 0; }
+    .stage { position: relative; }
+    .thread { position: relative; border: 2px solid var(--ink); border-radius: 26px; padding: 22px; background: var(--paper); box-shadow: 10px 10px 0 var(--ink); min-height: 430px; display: flex; flex-direction: column; gap: 14px; }
+    .thread-top { display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: var(--graphite); padding-bottom: 12px; border-bottom: 1.5px solid var(--rule); }
+    .thread-top b { color: var(--ink); font-weight: 700; }
+    .post { display: grid; grid-template-columns: 40px 1fr; gap: 12px; }
+    .pfp { width: 40px; height: 40px; border-radius: 50%; background: var(--wash); border: 1.5px solid var(--ink); display: grid; place-items: center; font-weight: 800; font-size: 15px; overflow: hidden; }
+    .pfp img { width: 100%; height: 100%; object-fit: cover; }
+    .who { font-size: 14.5px; color: var(--graphite); }
+    .who b { color: var(--ink); }
+    .body { font-size: 17px; line-height: 1.4; margin-top: 2px; overflow-wrap: anywhere; }
+    .at { color: var(--x-blue); }
+    .caret { display: inline-block; width: 2px; height: 1.05em; background: var(--ink); vertical-align: -3px; margin-left: 1px; animation: blink 1s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+    .reply { opacity: 0; transform: translateY(10px); transition: opacity .35s ease, transform .35s cubic-bezier(.2,.9,.3,1.3); }
+    .reply.in { opacity: 1; transform: none; }
+    .typing { display: inline-flex; gap: 4px; padding: 6px 0; }
+    .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--graphite); animation: hop 1s infinite; }
+    .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+    @keyframes hop { 30% { transform: translateY(-4px); opacity: .5; } }
+    .coin { display: grid; grid-template-columns: 96px 1fr; gap: 14px; align-items: center; margin-top: 10px; border: 1.5px solid var(--rule); border-radius: 16px; padding: 10px; }
+    .coin .art { width: 96px; height: 96px; border-radius: 10px; overflow: hidden; display: grid; place-items: center; font-weight: 800; font-size: 26px; letter-spacing: -0.04em; border: 1.5px solid var(--ink); }
+    .coin .art img { width: 100%; height: 100%; object-fit: cover; }
+    .coin .nm { font-weight: 800; font-size: 19px; letter-spacing: -0.02em; line-height: 1.15; }
+    .coin .tk { color: var(--graphite); font-size: 15px; }
+    .coin code { display: block; font-family: var(--mono); font-size: 12.5px; color: var(--graphite); margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .live-tag { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+    .live-tag .dot { animation: none; }
+    .thread-foot { margin-top: auto; font-size: 13.5px; color: var(--graphite); }
+    .sticky { position: absolute; right: -14px; top: -22px; background: var(--marker); border: 2px solid var(--ink); padding: 8px 12px; font-weight: 700; font-size: 14px; transform: rotate(4deg); border-radius: 4px; z-index: 2; }
 
-    .stats { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: 18px; margin-bottom: 8px; }
-    .stat { padding: 22px 20px; }
-    .stat + .stat { border-left: 1px solid var(--line); }
-    .stat .v { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; }
-    .stat .k { font-size: 13px; color: var(--muted); margin-top: 4px; }
-    .flow { color: #555; font-size: 15px; line-height: 1.55; margin-top: 18px; max-width: 620px; }
-    .flow b { color: var(--ink); }
+    /* sections */
+    section { padding: 88px 0; border-top: 2px solid var(--ink); }
+    .sec-head { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; margin-bottom: 36px; flex-wrap: wrap; }
+    h2 { font-size: clamp(32px, 4.6vw, 52px); font-weight: 800; letter-spacing: -0.045em; line-height: 1; }
+    .sec-head p { color: var(--graphite); max-width: 42ch; }
 
-    section { padding: 56px 0; border-top: 1px solid var(--line); }
-    h2 { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 28px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 18px; }
+    .tile { display: block; }
+    .tile .sq { aspect-ratio: 1; border: 2px solid var(--ink); border-radius: 14px; overflow: hidden; background: var(--wash); transition: transform .15s, box-shadow .15s; display: grid; place-items: center; font-weight: 800; font-size: 30px; }
+    .tile .sq img { width: 100%; height: 100%; object-fit: cover; }
+    .tile:hover .sq { transform: translate(-3px, -3px); box-shadow: 5px 5px 0 var(--ink); }
+    .tile .t { font-weight: 800; margin-top: 10px; letter-spacing: -0.01em; }
+    .tile .m { color: var(--graphite); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .empty { border: 2px dashed var(--ink); border-radius: 18px; padding: 44px 24px; text-align: center; font-size: 19px; }
+    .empty a { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 
-    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
-    .step .n { font-family: var(--mono); font-size: 13px; color: var(--muted); }
-    .step h3 { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; margin: 8px 0 6px; }
-    .step p { color: #555; font-size: 15px; line-height: 1.5; }
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; counter-reset: s; }
+    .step { counter-increment: s; }
+    .step::before { content: counter(s); display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--ink); font-weight: 800; font-size: 18px; }
+    .step h3 { font-size: 24px; font-weight: 800; letter-spacing: -0.03em; margin: 16px 0 6px; }
+    .step p { color: var(--graphite); }
 
-    .demo { margin-top: 40px; display: grid; gap: 10px; max-width: 520px; }
-    .tweet { border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; font-size: 15px; line-height: 1.45; }
-    .tweet .who { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
-    .tweet .at { color: #1d9bf0; }
-    .tweet.bot { margin-left: 36px; background: var(--soft); border-color: transparent; }
-    .tweet code { font-family: var(--mono); font-size: 13px; }
+    .ledger { display: grid; grid-template-columns: repeat(3, 1fr); }
+    .ledger > div { padding: 4px 28px 4px 0; }
+    .ledger > div + div { padding-left: 28px; border-left: 2px solid var(--ink); }
+    .ledger .v { font-size: clamp(40px, 5.6vw, 68px); font-weight: 800; letter-spacing: -0.05em; line-height: 1; font-variant-numeric: tabular-nums; }
+    .ledger .k { color: var(--graphite); margin-top: 10px; }
+    .flow { margin-top: 40px; font-size: 19px; max-width: 56ch; }
+    .flow mark { background: linear-gradient(transparent 55%, var(--marker) 55%); color: inherit; padding: 0 2px; }
+    .flow a { display: inline-block; margin-top: 14px; font-size: 14px; color: var(--graphite); font-family: var(--mono); text-decoration: underline; }
 
-    .launches { display: grid; gap: 8px; }
-    .launch { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; transition: border-color .15s; }
-    .launch:hover { border-color: var(--ink); }
-    .launch img, .launch .ph { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: var(--soft); }
-    .launch .t { font-weight: 700; }
-    .launch .m { font-size: 13px; color: var(--muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .launch .when { font-size: 13px; color: var(--muted); }
-    .empty { color: var(--muted); font-size: 15px; padding: 28px; text-align: center; border: 1px dashed var(--line); border-radius: 14px; }
+    footer { border-top: 2px solid var(--ink); padding: 32px 0 48px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; color: var(--graphite); font-size: 15px; }
 
-    footer { padding: 40px 0 56px; color: var(--muted); font-size: 13px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; border-top: 1px solid var(--line); }
+    .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); background: var(--ink); color: var(--paper); padding: 10px 18px; border-radius: 999px; font-weight: 600; font-size: 14px; opacity: 0; transition: .25s; pointer-events: none; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: minmax(0, 1fr); gap: 56px; padding: 24px 0 72px; }
+      .sticky { right: 8px; }
+      .thread { box-shadow: 6px 6px 0 var(--ink); min-height: 400px; }
+    }
     @media (max-width: 640px) {
-      .hero { padding: 40px 0; }
-      .steps { grid-template-columns: 1fr; gap: 22px; }
-      .tweet.bot { margin-left: 16px; }
-      .ca { gap: 8px; }
-      .ca .label { display: none; }
-      .launch .when { display: none; }
-      .launch { grid-template-columns: 44px 1fr; }
-      .stats { grid-template-columns: 1fr; }
-      .stat + .stat { border-left: 0; border-top: 1px solid var(--line); }
+      .wrap { padding: 0 16px; }
+      .nav-r .status { display: none; }
+      section { padding: 64px 0; }
+      .steps { grid-template-columns: 1fr; gap: 28px; }
+      .ledger { grid-template-columns: 1fr; gap: 24px; }
+      .ledger > div + div { padding-left: 0; border-left: 0; border-top: 2px solid var(--ink); padding-top: 24px; }
+      .grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+      .coin { grid-template-columns: 72px 1fr; }
+      .coin .art { width: 72px; height: 72px; font-size: 20px; }
+      .thread { padding: 16px; }
+      .body { font-size: 16px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
     }
   </style>
 </head>
@@ -102,53 +162,81 @@
   <div class="wrap">
     <nav>
       <a class="brand" href="/"><img src="/goblin.png" alt="" />interngoblin</a>
-      <a class="x-link js-x" href="https://x.com/interngoblin" target="_blank" rel="noopener" aria-label="interngoblin on X">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-      </a>
+      <div class="nav-r">
+        <span class="status"><span class="dot"></span><span id="status-text">on shift</span></span>
+        <a class="x-link js-x" href="https://x.com/interngoblin" target="_blank" rel="noopener" aria-label="interngoblin on X">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+        </a>
+      </div>
     </nav>
 
     <header class="hero">
-      <img class="avatar" src="/goblin.png" alt="interngoblin" />
-      <h1>tag me.<br />i launch your coin.</h1>
-      <p class="sub">the hardest working intern on solana.</p>
+      <div>
+        <img class="goblin" id="goblin" src="/goblin.png" alt="interngoblin, a goblin in a shirt and tie" />
+        <h1>tag me.<br />i launch<br />your coin.</h1>
+        <p class="sub">the hardest working (unpaid) intern on solana. post an idea, get a live pump.fun coin back.</p>
 
-      <div class="ca" id="ca" hidden>
-        <span class="label">CA</span>
-        <code id="ca-text"></code>
-        <button class="copy" id="copy">copy</button>
+        <div class="ca" id="ca" hidden>
+          <span class="lbl">CA</span>
+          <code id="ca-text"></code>
+          <button class="copy" id="copy" type="button">copy</button>
+        </div>
+        <div class="ctas">
+          <a class="btn solid" id="buy" href="#" target="_blank" rel="noopener" hidden>buy on pump.fun</a>
+          <a class="btn js-tweet" href="https://x.com/intent/post?text=%40interngoblin%20launch%20me%20a%20coin%20of%20" target="_blank" rel="noopener">tag the goblin</a>
+        </div>
       </div>
-      <div class="ctas">
-        <a class="btn solid" id="buy" href="#" target="_blank" rel="noopener" hidden>buy on pump.fun</a>
-        <a class="btn ghost js-x" href="https://x.com/interngoblin" target="_blank" rel="noopener">follow on X</a>
+
+      <div class="stage" aria-label="Example: someone tags the goblin and gets a coin back">
+        <div class="sticky" aria-hidden="true">watch it work</div>
+        <div class="thread">
+          <div class="thread-top"><span><b>x.com</b> · mentions</span><span id="demo-src">example</span></div>
+          <div class="post">
+            <div class="pfp" id="u-pfp">y</div>
+            <div>
+              <div class="who"><b id="u-name">you</b></div>
+              <div class="body"><span class="at js-handle">@interngoblin</span> <span id="ask"></span><span class="caret" id="caret"></span></div>
+            </div>
+          </div>
+          <div class="post reply" id="reply">
+            <div class="pfp"><img src="/goblin.png" alt="" /></div>
+            <div style="min-width:0">
+              <div class="who"><b>interngoblin</b> <span class="js-handle">@interngoblin</span></div>
+              <div id="reply-body"></div>
+            </div>
+          </div>
+          <div class="thread-foot" id="thread-foot">replies land the moment the coin is on-chain.</div>
+        </div>
       </div>
     </header>
 
     <section>
-      <h2>how it works</h2>
+      <div class="sec-head">
+        <h2>fresh out the mines</h2>
+        <p id="launch-note">every coin the goblin has launched, newest first.</p>
+      </div>
+      <div class="grid" id="launches"><div class="empty">loading launches</div></div>
+    </section>
+
+    <section>
+      <div class="sec-head"><h2>how it works</h2></div>
       <div class="steps">
-        <div class="step"><div class="n">01</div><h3>tag</h3><p>post on X and tag <b class="js-handle">@interngoblin</b>.</p></div>
-        <div class="step"><div class="n">02</div><h3>ask</h3><p>tell it what coin you want. name, ticker, vibe, attach an image if you have one.</p></div>
-        <div class="step"><div class="n">03</div><h3>get a CA</h3><p>the goblin launches it on pump.fun and replies with the contract address.</p></div>
-      </div>
-      <div class="demo" aria-hidden="true">
-        <div class="tweet"><div class="who">you</div><span class="at js-handle">@interngoblin</span> launch me a coin of a dog on a trampoline</div>
-        <div class="tweet bot"><div class="who js-handle">@interngoblin</div>launched Trampoline Dog ($BOING) 🟢<br /><br />CA: <code>7xKq…pump</code></div>
+        <div class="step"><h3>tag</h3><p>post on X and tag <b class="js-handle">@interngoblin</b>.</p></div>
+        <div class="step"><h3>describe it</h3><p>say what coin you want: a name, a ticker, a vibe. attach a picture to use it as the art.</p></div>
+        <div class="step"><h3>get the CA</h3><p>the goblin launches it on pump.fun and replies with the contract address.</p></div>
       </div>
     </section>
 
     <section>
-      <h2>fees → buybacks</h2>
-      <div class="stats">
-        <div class="stat"><div class="v" id="s-launches">0</div><div class="k">coins launched</div></div>
-        <div class="stat"><div class="v" id="s-fees">0 SOL</div><div class="k">creator fees claimed</div></div>
-        <div class="stat"><div class="v" id="s-buyback">0 SOL</div><div class="k" id="s-buyback-k">spent buying back the main token</div></div>
+      <div class="sec-head">
+        <h2>fees buy back the main coin</h2>
       </div>
-      <p class="flow">every coin the goblin launches gets its own fresh wallet. <b>100% of the creator fees</b> from every coin are claimed automatically and used to <b>buy back the main token</b>.</p>
-    </section>
-
-    <section>
-      <h2>recent launches <span id="count"></span></h2>
-      <div class="launches" id="launches"><div class="empty">loading…</div></div>
+      <div class="ledger">
+        <div><div class="v" id="s-launches">0</div><div class="k">coins launched</div></div>
+        <div><div class="v" id="s-fees">0</div><div class="k">SOL in creator fees claimed</div></div>
+        <div><div class="v" id="s-buyback">0</div><div class="k" id="s-buyback-k">SOL spent buying back the main coin</div></div>
+      </div>
+      <p class="flow" id="flow">every launch gets its own fresh wallet. <mark>100% of the creator fees</mark> from every coin are claimed automatically and used to buy back the main coin.</p>
     </section>
 
     <footer>
@@ -156,11 +244,14 @@
       <span>memecoins are toys, not investments. dyor.</span>
     </footer>
   </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
     const $ = (s) => document.querySelector(s);
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
     const short = (a) => a.slice(0, 4) + "…" + a.slice(-4);
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const ago = (iso) => {
       const s = (Date.now() - Date.parse(iso)) / 1000;
       if (s < 60) return "just now";
@@ -168,12 +259,108 @@
       if (s < 86400) return Math.floor(s / 3600) + "h ago";
       return Math.floor(s / 86400) + "d ago";
     };
+    let handle = "interngoblin";
+    let recent = [];
+
+    function toast(msg) {
+      const t = $("#toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(toast.t);
+      toast.t = setTimeout(() => t.classList.remove("show"), 1600);
+    }
+
+    // ---- goblin poke ----
+    $("#goblin").addEventListener("click", () => {
+      const g = $("#goblin");
+      g.classList.remove("poke"); void g.offsetWidth; g.classList.add("poke");
+      const lines = ["ow. launching.", "i'm on break (i'm not)", "per my last tweet", "do not poke the intern", "back to the mines"];
+      toast(lines[Math.floor(Math.random() * lines.length)]);
+    });
+
+    // ---- live demo thread ----
+    const EXAMPLES = [
+      { ask: "launch me a coin of a dog on a trampoline", name: "Trampoline Doge", ticker: "BOING", bg: "#9be7ff" },
+      { ask: "make a coin of a frog in a business suit, ticker $SUIT", name: "Suit Frog", ticker: "SUIT", bg: "#b6f5a8" },
+      { ask: "deploy a token of a cat that only drinks espresso", name: "Espresso Cat", ticker: "BEAN", bg: "#ffd2a8" },
+      { ask: "coin of a pigeon who thinks he's a ceo", name: "CEO Pigeon", ticker: "COO", bg: "#e0c8ff" },
+    ];
+    const fakeCa = (t) => "7xKq" + t.padEnd(6, "x").slice(0, 6) + "…pump";
+
+    function demoItems() {
+      // Prefer real launches (with their real requester, art and CA); fall back to examples.
+      const real = recent.filter((l) => l.imageUrl && l.requester).slice(0, 6).map((l) => ({
+        ask: `launch ${l.name} ($${l.ticker})`, name: l.name, ticker: l.ticker, img: l.imageUrl, ca: l.ca, user: l.requester, real: true,
+      }));
+      return real.length >= 2 ? real : EXAMPLES;
+    }
+
+    function renderReply(it) {
+      const art = it.img ? `<img src="${esc(it.img)}" alt="" />` : `<span>$${esc(it.ticker)}</span>`;
+      return `<div class="body"><span class="live-tag"><span class="dot"></span>your coin is live</span></div>
+        <div class="coin">
+          <div class="art" style="background:${esc(it.bg || "#f6f6f3")}">${art}</div>
+          <div style="min-width:0">
+            <div class="nm">${esc(it.name)}</div>
+            <div class="tk">$${esc(it.ticker)}</div>
+            <code>CA: ${esc(it.ca ? it.ca : fakeCa(it.ticker))}</code>
+          </div>
+        </div>`;
+    }
+
+    function setUser(it) {
+      $("#u-name").textContent = it.real ? "@" + it.user : "you";
+      $("#u-pfp").textContent = (it.real ? it.user[0] : "y").toLowerCase();
+      $("#demo-src").textContent = it.real ? "real launch · " + ago(recent.find((l) => l.ca === it.ca)?.createdAt || Date.now()) : "example";
+    }
+
+    async function runDemo() {
+      const reply = $("#reply"), ask = $("#ask"), body = $("#reply-body"), caret = $("#caret");
+      if (reduced) {
+        const it = demoItems()[0];
+        setUser(it); ask.textContent = it.ask; caret.hidden = true;
+        body.innerHTML = renderReply(it); reply.classList.add("in");
+        return;
+      }
+      for (let i = 0; ; i++) {
+        const items = demoItems();
+        const it = items[i % items.length];
+        setUser(it);
+        reply.classList.remove("in");
+        ask.textContent = ""; caret.hidden = false;
+        await sleep(500);
+        for (const ch of it.ask) { ask.textContent += ch; await sleep(28 + Math.random() * 45); }
+        await sleep(350);
+        caret.hidden = true;
+        body.innerHTML = '<div class="typing" aria-label="goblin is typing"><i></i><i></i><i></i></div>';
+        reply.classList.add("in");
+        await sleep(1300);
+        body.innerHTML = renderReply(it);
+        await sleep(4200);
+      }
+    }
+
+    // ---- data ----
+    function countUp(el, to, fmt) {
+      const from = Number(el.dataset.v || 0);
+      el.dataset.v = to;
+      if (reduced || from === to) { el.textContent = fmt(to); return; }
+      const t0 = performance.now(), dur = 900;
+      const step = (t) => {
+        const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+        el.textContent = fmt(from + (to - from) * e);
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+    const fmtSol = (n) => (n >= 100 ? n.toFixed(0) : n >= 1 ? n.toFixed(2) : n.toFixed(3)).replace(/\.?0+$/, "") || "0";
 
     async function info() {
       const r = await fetch("/api/info").then((r) => r.json());
-      const handle = "@" + r.handle;
-      document.querySelectorAll(".js-handle").forEach((el) => (el.textContent = handle));
-      document.querySelectorAll(".js-x").forEach((el) => (el.href = "https://x.com/" + r.handle));
+      handle = r.handle || handle;
+      document.querySelectorAll(".js-handle").forEach((el) => (el.textContent = "@" + handle));
+      document.querySelectorAll(".js-x").forEach((el) => (el.href = "https://x.com/" + handle));
+      document.querySelectorAll(".js-tweet").forEach((el) => (el.href = "https://x.com/intent/post?text=" + encodeURIComponent("@" + handle + " launch me a coin of ")));
       if (r.mainTokenCa) {
         $("#ca").hidden = false;
         $("#ca-text").textContent = r.mainTokenCa;
@@ -182,43 +369,44 @@
         $("#copy").onclick = async () => {
           try { await navigator.clipboard.writeText(r.mainTokenCa); } catch {}
           $("#copy").textContent = "copied";
+          toast("CA copied");
           setTimeout(() => ($("#copy").textContent = "copy"), 1400);
         };
       }
-      if (r.totalLaunches) $("#count").textContent = "· " + r.totalLaunches;
-      const fmt = (n) => (n >= 100 ? n.toFixed(0) : n >= 1 ? n.toFixed(2) : n.toFixed(3)).replace(/\.?0+$/, "") + " SOL";
-      $("#s-launches").textContent = r.totalLaunches ?? 0;
-      $("#s-fees").textContent = fmt(r.feesClaimedSol || 0);
-      $("#s-buyback").textContent = fmt(r.buybackSol || 0);
-      if (r.burn) $("#s-buyback-k").textContent = "bought back and burned";
-      if (r.buybackWallet) {
+      countUp($("#s-launches"), r.totalLaunches || 0, (n) => String(Math.round(n)));
+      countUp($("#s-fees"), r.feesClaimedSol || 0, fmtSol);
+      countUp($("#s-buyback"), r.buybackSol || 0, fmtSol);
+      if (r.burn) $("#s-buyback-k").textContent = "SOL spent buying back and burning the main coin";
+      if (r.buybackWallet && !$("#flow a")) {
         const a = document.createElement("a");
         a.href = "https://solscan.io/account/" + r.buybackWallet;
         a.target = "_blank"; a.rel = "noopener";
-        a.textContent = "buyback wallet: " + r.buybackWallet.slice(0, 4) + "…" + r.buybackWallet.slice(-4) + " ↗";
-        a.style.cssText = "display:inline-block;margin-top:12px;font-size:13px;color:var(--muted);font-family:var(--mono);text-decoration:underline";
-        const flow = document.querySelector(".flow");
-        if (!flow.querySelector("a")) flow.appendChild(document.createElement("br")), flow.appendChild(a);
+        a.textContent = "buyback wallet " + short(r.buybackWallet) + " on solscan";
+        $("#flow").append(document.createElement("br"), a);
       }
     }
 
     async function launches() {
-      const list = await fetch("/api/launches").then((r) => r.json());
+      recent = await fetch("/api/launches").then((r) => r.json());
       const el = $("#launches");
-      if (!list.length) { el.innerHTML = '<div class="empty">no launches yet. be the first.</div>'; return; }
-      el.innerHTML = list.map((l) => `
-        <a class="launch" href="https://pump.fun/coin/${esc(l.ca)}" target="_blank" rel="noopener">
-          ${l.imageUrl ? `<img src="${esc(l.imageUrl)}" alt="" loading="lazy" />` : '<div class="ph"></div>'}
-          <div style="min-width:0">
-            <div class="t">$${esc(l.ticker)} <span style="font-weight:500;color:#555">${esc(l.name)}</span></div>
-            <div class="m">by @${esc(l.requester)} · <span style="font-family:var(--mono)">${esc(short(l.ca))}</span></div>
-          </div>
-          <div class="when">${ago(l.createdAt)}</div>
+      if (recent[0]) $("#status-text").textContent = "last launch " + ago(recent[0].createdAt);
+      if (!recent.length) {
+        el.innerHTML = `<div class="empty" style="grid-column:1/-1">no coins yet. <a class="js-tweet" href="https://x.com/intent/post?text=${encodeURIComponent("@" + handle + " launch me a coin of ")}" target="_blank" rel="noopener">tag @${esc(handle)}</a> and yours is first.</div>`;
+        return;
+      }
+      el.innerHTML = recent.map((l) => `
+        <a class="tile" href="https://pump.fun/coin/${esc(l.ca)}" target="_blank" rel="noopener">
+          <div class="sq">${l.imageUrl ? `<img src="${esc(l.imageUrl)}" alt="${esc(l.name)}" loading="lazy" />` : `<span>$${esc(l.ticker)}</span>`}</div>
+          <div class="t">$${esc(l.ticker)}</div>
+          <div class="m">${esc(l.name)}</div>
+          <div class="m">@${esc(l.requester)}, ${ago(l.createdAt)}</div>
         </a>`).join("");
     }
 
     info().catch(() => {});
-    launches().catch(() => ($("#launches").innerHTML = '<div class="empty">couldn’t load launches.</div>'));
+    launches()
+      .catch(() => ($("#launches").innerHTML = '<div class="empty" style="grid-column:1/-1">launches didn’t load. refresh the page to try again.</div>'))
+      .finally(runDemo);
     setInterval(() => { launches().catch(() => {}); info().catch(() => {}); }, 30000);
   </script>
 </body>

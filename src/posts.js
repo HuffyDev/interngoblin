@@ -105,8 +105,20 @@ async function scheduleNext() {
   await db.kvSet("auto_post_next_at", String(Date.now() + ms));
 }
 
+let dryRunPreviewed = false;
+
 async function tick() {
   if (!config.mainTokenCa) return;
+  if (config.dryRun) {
+    // Test mode: log one sample tweet per start, and don't touch the schedule, so the real
+    // "we're live" announcement still goes out once DRY_RUN is turned off.
+    if (!dryRunPreviewed) {
+      dryRunPreviewed = true;
+      const text = await writePost("announce");
+      if (text) await post(text);
+    }
+    return;
+  }
   if ((await db.kvGet("auto_post_announced_ca")) !== config.mainTokenCa) {
     await db.kvSet("auto_post_announced_ca", config.mainTokenCa); // set first: never double-announce on a crash
     await publish("announce");

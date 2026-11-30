@@ -10,7 +10,7 @@ export const config = {
 
   // ---- Branding / main token ----
   botHandle: (process.env.BOT_HANDLE || "interngoblin").replace(/^@/, ""),
-  mainTokenCa: process.env.MAIN_TOKEN_CA || "",
+  mainTokenCa: process.env.MAIN_TOKEN_CA || "49SAfbM8F39j5M8fSuGSbLUp2xeNhyJWY6PHGBJnCGob", // main token (a MAIN_TOKEN_CA secret overrides this)
 
   // ---- Database (Replit Postgres sets DATABASE_URL automatically) ----
   databaseUrl: process.env.DATABASE_URL,
