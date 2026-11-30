@@ -6,6 +6,7 @@ import { startBot } from "./src/bot.js";
 import { closeStream } from "./src/x.js";
 import { startFeeLoop, buybackWallet } from "./src/fees.js";
 import { startAutoPosts } from "./src/posts.js";
+import { xConnectRouter } from "./src/xconnect.js";
 
 const webOnly = process.argv.includes("--web-only");
 const app = express();
@@ -61,6 +62,8 @@ app.get("/api/buybacks", async (_req, res) => {
     res.status(500).json([]);
   }
 });
+
+app.use(xConnectRouter());
 
 app.get("/healthz", (_req, res) => res.send("ok"));
 

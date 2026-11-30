@@ -35,6 +35,14 @@ async function refreshOAuth2() {
   console.log(`X OAuth 2.0 token refreshed (valid ${Math.round((res.expiresIn ?? 7200) / 60)} min)`);
 }
 
+/** Use a fresh OAuth 2.0 login (from the reconnect page): store its refresh token and switch to it right away. */
+export async function setOAuth2Session({ client, refreshToken, expiresIn }) {
+  if (!refreshToken) throw new Error("X login returned no refresh token (offline.access scope missing?)");
+  await db.kvSet("x_oauth2_refresh_token", refreshToken);
+  oauth2.client = client;
+  oauth2.expiresAt = Date.now() + (expiresIn ?? 7200) * 1000;
+}
+
 /** The bot's user-context client. Refreshes the OAuth 2.0 access token ~5 min before it expires. */
 export async function userClient() {
   if (useOAuth1()) return (oauth1Client ??= new TwitterApi(config.x));
