@@ -7,6 +7,21 @@ import { initX, startIntake, reply } from "./x.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 
+const SIGN_OFFS = [
+  "intern goblin, back to the mines ⛏️",
+  "do not tell my boss how fast that was",
+  "unpaid internship, priceless coin",
+  "another one shipped. coffee break earned ☕",
+  "filed under: things i did instead of sleeping",
+  "the goblin has delivered. tag me again anytime",
+];
+
+/** The "your coin is live" reply, sent the moment the launch tx confirms. */
+export function liveReply({ name, ticker }, ca) {
+  const signOff = SIGN_OFFS[Math.floor(Math.random() * SIGN_OFFS.length)];
+  return `your coin is live 🟢\n\n${name} (${ticker})\nCA: ${ca}\n\nhttps://pump.fun/coin/${ca}\n\n${signOff}`;
+}
+
 async function eligibility(user) {
   if (!user) return "couldn't look up your account";
   const ageDays = (Date.now() - Date.parse(user.created_at)) / DAY;
@@ -47,11 +62,7 @@ export async function handleMention({ id, text, author, photoUrl }) {
       requester: { id: author.id, username },
     });
 
-    await reply(
-      id,
-      `launched ${parsed.name} ($${parsed.ticker}) 🟢\n\nCA: ${result.ca}\n\nhttps://pump.fun/coin/${result.ca}`,
-      result.image,
-    );
+    await reply(id, liveReply(parsed, result.ca), result.image);
     console.log(`done ${id} in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
   } catch (err) {
     console.error(`failed on ${id}:`, err);

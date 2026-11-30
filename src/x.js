@@ -69,6 +69,16 @@ export async function reply(tweetId, text, imagePng) {
   await client.v2.tweet({ text, reply: { in_reply_to_tweet_id: tweetId }, ...(mediaIds ? { media: { media_ids: mediaIds } } : {}) });
 }
 
+/** A normal (non-reply) tweet from the bot account. */
+export async function post(text) {
+  if (config.dryRun) {
+    console.log(`[dry-run] would post: ${text.replace(/\n/g, " | ")}`);
+    return;
+  }
+  const res = await (await userClient()).v2.tweet({ text });
+  console.log(`posted ${res.data?.id}: ${text.replace(/\n/g, " | ")}`);
+}
+
 // ---- intake ----
 
 function normalise(tweet, includes = {}) {

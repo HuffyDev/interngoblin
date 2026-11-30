@@ -57,6 +57,10 @@ export const config = {
   maxBuybackSolPerRun: num(process.env.MAX_BUYBACK_SOL_PER_RUN, 2), // spreads big buybacks out to limit price impact
   burnBuybacks: bool(process.env.BURN_BUYBACKS, false),
 
+  // ---- Automated update tweets (start once MAIN_TOKEN_CA is set) ----
+  autoPost: bool(process.env.AUTO_POST, true),
+  postEveryHours: Math.max(1, num(process.env.POST_EVERY_HOURS, 4)),
+
   // ---- Abuse limits ----
   perUserCooldownHours: num(process.env.PER_USER_COOLDOWN_HOURS, 24),
   maxLaunchesPerDay: num(process.env.MAX_LAUNCHES_PER_DAY, 50),

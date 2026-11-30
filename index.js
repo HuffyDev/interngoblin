@@ -5,6 +5,7 @@ import * as db from "./src/db.js";
 import { startBot } from "./src/bot.js";
 import { closeStream } from "./src/x.js";
 import { startFeeLoop, buybackWallet } from "./src/fees.js";
+import { startAutoPosts } from "./src/posts.js";
 
 const webOnly = process.argv.includes("--web-only");
 const app = express();
@@ -90,6 +91,7 @@ async function main() {
   }
   await startBot();
   if (!config.dryRun) startFeeLoop();
+  startAutoPosts();
 }
 
 for (const sig of ["SIGTERM", "SIGINT"]) {
